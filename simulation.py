@@ -14,7 +14,11 @@ class Simulation:
         self.hauteur = hauteur
         self.nourriture_par_jour = nourriture_par_jour
         self.jour = 0
+  # Tout le reste de ton initialisation...
 
+    def population_actuelle(self):
+        return len([creature for creature in self.creatures if creature.vivant])
+    
         # Listes du monde
         self.creatures = []
         self.nourriture = []  # chaque case est un dictionnaire : x, y, energie
