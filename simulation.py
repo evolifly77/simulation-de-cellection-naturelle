@@ -55,7 +55,7 @@ class Simulation:
             if not creature.vivant:
                 continue  # on ignore les créatures déjà mortes
 
-       creature.vieillir()
+            creature.vieillir()
 
             # Si la créature meurt de vieillesse, elle ne continue pas sa journée
             if not creature.vivant:
