@@ -1,4 +1,4 @@
-pandas
 streamlit
+pandas
 matplotlib
 openpyxl
