@@ -55,8 +55,17 @@ class Simulation:
             if not creature.vivant:
                 continue  # on ignore les créatures déjà mortes
 
-            creature.vieillir()
-            creature.bouger()
+       creature.vieillir()
+
+       # Si la créature meurt de vieillesse, elle ne continue pas sa journée
+       if not creature.vivant:
+      continue
+
+      creature.bouger()
+
+      # Si elle n'a plus d'énergie, elle ne peut plus manger
+      if not creature.vivant:
+      continue
 
             # 3. Elle cherche la nourriture la plus proche
             nourriture_mangee = None
@@ -74,5 +83,13 @@ class Simulation:
                 creature.manger(nourriture_mangee["energie"])
                 self.nourriture.remove(nourriture_mangee)
 
-        # 5. On enlève les créatures mortes et on compte les décès
-        creatures_encore_vivantes = []
+       # 5. On enlève les créatures mortes et on compte les décès
+creatures_encore_vivantes = []
+
+for creature in self.creatures:
+    if creature.vivant:
+        creatures_encore_vivantes.append(creature)
+    else:
+        self.nb_morts += 1
+
+self.creatures = creatures_encore_vivantes
