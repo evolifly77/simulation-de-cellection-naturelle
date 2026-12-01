@@ -15,18 +15,14 @@ class Simulation:
         self.nourriture_par_jour = nourriture_par_jour
         self.jour = 0
   # Tout le reste de ton initialisation...
-
-    def population_actuelle(self):
-        return len([creature for creature in self.creatures if creature.vivant])
-    
-        # Listes du monde
+  # Listes du monde
         self.creatures = []
         self.nourriture = []  
 
         # Compteurs pour les statistiques
         self.nb_morts = 0
         self.nb_naissances = 0
-
+      
         # On crée les créatures du départ à des positions au hasard
         for i in range(nb_creatures_depart):
             nouvelle_creature = Creature(
@@ -34,6 +30,9 @@ class Simulation:
                 y=random.uniform(0, self.hauteur)
             )
             self.creatures.append(nouvelle_creature)
+    def population_actuelle(self):
+        return len([creature for creature in self.creatures if creature.vivant])
+    
 
     def faire_pousser_nourriture(self):
         """Chaque jour, de la nouvelle nourriture apparaît au hasard."""
