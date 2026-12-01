@@ -7,8 +7,7 @@ from creature import Creature
 
 class Simulation:
     """Le monde entier avec ses créatures et sa nourriture."""
-def population_actuelle(self):
-    return len([creature for creature in self.creatures if creature.vivant])
+
     def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, nourriture_par_jour=25):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
