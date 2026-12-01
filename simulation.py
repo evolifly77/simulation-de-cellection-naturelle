@@ -21,7 +21,7 @@ class Simulation:
     
         # Listes du monde
         self.creatures = []
-        self.nourriture = []  # chaque case est un dictionnaire : x, y, energie
+        self.nourriture = []  
 
         # Compteurs pour les statistiques
         self.nb_morts = 0
