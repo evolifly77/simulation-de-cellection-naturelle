@@ -20,7 +20,8 @@ class Creature:
         self.esperance_vie = 15   # nombre de jours maximum
         self.taille = 1.0
         self.age = 0              # jours vécus depuis la naissance
-
+        self.dernier_jour_reproduction = 0
+        
         # La créature est vivante à sa création
         self.vivant = True
 
