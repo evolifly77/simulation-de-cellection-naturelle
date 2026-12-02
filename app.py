@@ -49,12 +49,13 @@ else:
             simulation.etape_de_journee()
 
     # Les compteurs
-    c1, c2, c3, c4 = st.columns(4)
+    c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("📅 Jour", simulation.jour, "🌙 Nuit" if simulation.est_la_nuit() else "☀️ Jour")
     c2.metric("🐾 Population", simulation.population_actuelle())
     c3.metric("💀 Morts", simulation.nb_morts)
     c4.metric("🍃 Nourriture", len(simulation.nourriture))
-
+    c5.metric("👶 Naissances", simulation.nb_naissances)
+    
     # La carte du monde
     st.subheader("🗺️ Carte du monde")
     figure, axes = plt.subplots(figsize=(8, 8))
