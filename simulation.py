@@ -90,9 +90,7 @@ class Simulation:
                         nourriture_la_plus_proche["x"],
                         nourriture_la_plus_proche["y"]
                     )
-                else:
-                    creature.bouger()
-
+                    
                 # Si elle meurt pendant son déplacement, elle ne mange pas
                 if not creature.vivant:
                     continue
