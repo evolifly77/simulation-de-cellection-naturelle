@@ -72,12 +72,19 @@ else:
     nourriture_y = [aliment["y"] for aliment in simulation.nourriture]
     axes.scatter(nourriture_x, nourriture_y, c="green", s=10, label="Nourriture")
 
-    # Les créatures en bleu (blanches la nuit)
+    # Les créatures : orange si bébé (moins de 5 jours), sinon bleu/blanc la nuit
     creatures_x = [creature.x for creature in simulation.creatures]
     creatures_y = [creature.y for creature in simulation.creatures]
-    couleur_creatures = "white" if simulation.est_la_nuit() else "blue"
-    axes.scatter(creatures_x, creatures_y, c=couleur_creatures, s=40, label="Créatures")
-
+    couleurs_creatures = []
+    for creature in simulation.creatures:
+        if creature.age < 5:
+            couleurs_creatures.append("orange")  # les bébés
+        elif simulation.est_la_nuit():
+            couleurs_creatures.append("white")
+        else:
+            couleurs_creatures.append("blue")
+    axes.scatter(creatures_x, creatures_y, c=couleurs_creatures, s=40, label="Créatures")
+    
     axes.legend()
     st.pyplot(figure)
 
