@@ -61,7 +61,23 @@ class Simulation:
             if not creature.vivant:
                 continue
 
-            creature.bouger()
+            # Elle cherche la nourriture la plus proche de sa position
+            nourriture_la_plus_proche = None
+            distance_min = 15.0  # distance à laquelle elle peut la repérer
+            for aliment in self.nourriture:
+                distance_x = aliment["x"] - creature.x
+                distance_y = aliment["y"] - creature.y
+                distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
+                if distance < distance_min:
+                    distance_min = distance
+                    nourriture_la_plus_proche = aliment
+
+            # Si elle a repéré de la nourriture, elle va vers elle
+            # Sinon, elle se déplace au hasard comme avant
+            if nourriture_la_plus_proche is not None:
+                creature.se_diriger_vers(nourriture_la_plus_proche["x"], nourriture_la_plus_proche["y"])
+            else:
+                creature.bouger()
 
             # Si elle n'a plus d'énergie, elle ne peut plus manger
             if not creature.vivant:
