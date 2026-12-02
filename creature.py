@@ -1,72 +1,117 @@
 # creature.py
-# Ce fichier décrit une créature : ses caractéristiques et ses actions de base.
+# Ce fichier décrit une créature : ses caractéristiques et ses actions.
 
-# "random" permet de tirer des nombres au hasard
 import random
+
+
+# Valeurs normales utilisées lorsque la caractéristique n'est pas activée.
+VALEURS_DEFAUT = {
+    "vitesse": 1.0,
+    "energie_max": 100.0,
+    "esperance_vie": 15,
+    "taille": 1.0,
+    "energie_depart": 100.0,
+}
+
+# Plages utilisées pour les créatures du début du monde.
+# Tu peux modifier les minimums et maximums directement ici.
+PLAGES_CARACTERISTIQUES = {
+    "vitesse": (0.5, 2.5),
+    "energie_max": (50.0, 200.0),
+    "esperance_vie": (10, 50),
+    "taille": (0.5, 2.0),
+    "energie_depart": (20.0, 100.0),
+}
+
+NOMS_CARACTERISTIQUES = {
+    "vitesse": "Vitesse",
+    "energie_max": "Énergie maximale",
+    "esperance_vie": "Espérance de vie",
+    "taille": "Taille",
+    "energie_depart": "Énergie de départ",
+}
 
 
 class Creature:
     """Une créature qui vit dans le monde."""
 
-    def __init__(self, x, y):
-        # Position sur la carte
+    def __init__(self, x, y, caracteristiques_aleatoires=None):
         self.x = x
         self.y = y
 
-        # Caractéristiques (avec des valeurs par défaut pour ne pas tricher)
-        self.vitesse = 1.0        # distance parcourue par jour
-        self.energie = 100.0      # énergie actuelle (0 = mort)
-        self.energie_max = 100.0  # réserve maximum
-        self.esperance_vie = 15   # nombre de jours maximum
-        self.taille = 1.0
-        self.age = 0              # jours vécus depuis la naissance
-        self.dernier_jour_reproduction = -2  # -2 pour pouvoir se reproduire dès le jour 1
-        
-        # La créature est vivante à sa création
+        if caracteristiques_aleatoires is None:
+            caracteristiques_aleatoires = set()
+
+        self.caracteristiques_aleatoires = set(caracteristiques_aleatoires)
+
+        # Valeurs normales par défaut.
+        self.vitesse = VALEURS_DEFAUT["vitesse"]
+        self.energie_max = VALEURS_DEFAUT["energie_max"]
+        self.esperance_vie = VALEURS_DEFAUT["esperance_vie"]
+        self.taille = VALEURS_DEFAUT["taille"]
+        self.energie_depart = VALEURS_DEFAUT["energie_depart"]
+
+        # Les caractéristiques cochées reçoivent une valeur aléatoire.
+        for nom in self.caracteristiques_aleatoires:
+            if nom not in PLAGES_CARACTERISTIQUES:
+                continue
+
+            minimum, maximum = PLAGES_CARACTERISTIQUES[nom]
+
+            if nom == "esperance_vie":
+                valeur = random.randint(int(minimum), int(maximum))
+            else:
+                valeur = random.uniform(minimum, maximum)
+
+            setattr(self, nom, valeur)
+
+        # L'énergie de départ ne peut pas dépasser la réserve maximale.
+        self.energie_depart = min(self.energie_depart, self.energie_max)
+        self.energie = self.energie_depart
+
+        self.age = 0
+        self.dernier_jour_reproduction = -2
         self.vivant = True
 
     def vieillir(self):
         """Fait vieillir la créature d'un jour."""
-        self.age = self.age + 1
+        self.age += 1
         if self.age >= self.esperance_vie:
-            self.vivant = False  # la créature meurt de vieillesse
+            self.vivant = False
 
     def perdre_energie(self, montant):
         """Fait perdre de l'énergie à la créature."""
-        self.energie = self.energie - montant
+        self.energie -= montant
         if self.energie <= 0:
-            self.vivant = False  # la créature meurt de faim
+            self.energie = 0
+            self.vivant = False
 
     def manger(self, energie_nourriture):
         """La créature mange et récupère de l'énergie."""
         self.energie = min(self.energie + energie_nourriture, self.energie_max)
 
     def bouger(self):
-        """La créature se déplace un peu au hasard et perd de l'énergie."""
+        """Déplacement aléatoire, conservé pour une utilisation future."""
         pas_x = random.uniform(-self.vitesse, self.vitesse)
         pas_y = random.uniform(-self.vitesse, self.vitesse)
-        self.x = self.x + pas_x
-        self.y = self.y + pas_y
-        # Se déplacer coûte de l'énergie : plus vite = plus cher
+        self.x += pas_x
+        self.y += pas_y
         self.perdre_energie(0.1 * self.vitesse)
+
     def se_diriger_vers(self, cible_x, cible_y):
-        """La créature avance vers un point précis (par exemple de la nourriture)."""
-        # On calcule la distance jusqu'à la cible
+        """La créature avance vers un point précis."""
         distance_x = cible_x - self.x
         distance_y = cible_y - self.y
         distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
 
         if distance > 0:
-            # On avance vers la cible, mais on parcourt au maximum "vitesse"
-            pas_x = distance_x / distance * self.vitesse
-            pas_y = distance_y / distance * self.vitesse
-            self.x = self.x + pas_x
-            self.y = self.y + pas_y
-    def peut_se_reproduire(self, jour_actuel):
-        """Renvoie True si la créature a le droit de se reproduire maintenant."""
-        assez_energie = self.energie >= 50                       # il faut être en forme
-        repos_ok = (jour_actuel - self.dernier_jour_reproduction) >= 2  # 2 jours de repos
-        return self.vivant and assez_energie and repos_ok
+            distance_parcourue = min(self.vitesse, distance)
+            self.x += (distance_x / distance) * distance_parcourue
+            self.y += (distance_y / distance) * distance_parcourue
 
-        # Se déplacer coûte toujours de l'énergie
-        self.perdre_energie(1.0 * self.vitesse)
+    def peut_se_reproduire(self, jour_actuel):
+        """Une créature adulte, vivante et en forme peut se reproduire."""
+        assez_energie = self.energie >= 50
+        adulte = self.age >= 5
+        repos_ok = (jour_actuel - self.dernier_jour_reproduction) >= 2
+        return self.vivant and adulte and assez_energie and repos_ok
