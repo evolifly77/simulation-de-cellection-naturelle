@@ -7,7 +7,9 @@ from creature import Creature
 
 class Simulation:
     """Le monde entier avec ses créatures et sa nourriture."""
-
+    # Le cycle jour/nuit : 15 étapes le jour + 15 la nuit = 2 minutes
+    ETAPES_PAR_JOUR = 15
+    ETAPES_PAR_NUIT = 15
     def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, nourriture_par_jour=25):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
@@ -22,7 +24,9 @@ class Simulation:
         # Compteurs pour les statistiques
         self.nb_morts = 0
         self.nb_naissances = 0
-      
+              # L'horloge du cycle jour/nuit
+        self.tick = 0        # position dans la phase en cours
+        self.phase = "jour"  # "jour" ou "nuit"
         # On crée les créatures du départ à des positions au hasard
         for i in range(nb_creatures_depart):
             nouvelle_creature = Creature(
@@ -43,69 +47,79 @@ class Simulation:
                 "energie": 30  # l'énergie donnée par un aliment
             })
 
-    def passer_un_jour(self):
-        """Fait avancer le monde d'une journée complète."""
-        self.jour = self.jour + 1
+    def est_la_nuit(self):
+        """Renvoie True si on est la nuit."""
+        return self.phase == "nuit"
 
-        # 1. De la nourriture pousse
-        self.faire_pousser_nourriture()
+    def etape_de_journee(self):
+        """Fait avancer le monde d'une petite étape (appelée automatiquement)."""
 
-        # 2. Chaque créature vit sa journée
-        for creature in self.creatures:
-            if not creature.vivant:
-                continue  # on ignore les créatures déjà mortes
+        if self.phase == "jour":
+            # ☀️ LE JOUR : les créatures bougent et cherchent à manger
+            for creature in self.creatures:
+                if not creature.vivant:
+                    continue
 
-            creature.vieillir()
+                # Elle cherche la nourriture la plus proche
+                nourriture_la_plus_proche = None
+                distance_min = 15.0  # distance à laquelle elle peut la repérer
+                for aliment in self.nourriture:
+                    distance_x = aliment["x"] - creature.x
+                    distance_y = aliment["y"] - creature.y
+                    distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
+                    if distance < distance_min:
+                        distance_min = distance
+                        nourriture_la_plus_proche = aliment
 
-            # Si la créature meurt de vieillesse, elle ne continue pas sa journée
-            if not creature.vivant:
-                continue
+                # Elle va vers elle, sinon elle se déplace au hasard
+                if nourriture_la_plus_proche is not None:
+                    creature.se_diriger_vers(nourriture_la_plus_proche["x"], nourriture_la_plus_proche["y"])
+                else:
+                    creature.bouger()
 
-            # Elle cherche la nourriture la plus proche de sa position
-            nourriture_la_plus_proche = None
-            distance_min = 15.0  # distance à laquelle elle peut la repérer
-            for aliment in self.nourriture:
-                distance_x = aliment["x"] - creature.x
-                distance_y = aliment["y"] - creature.y
-                distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
-                if distance < distance_min:
-                    distance_min = distance
-                    nourriture_la_plus_proche = aliment
+                # Elle mange si la nourriture est tout près
+                nourriture_mangee = None
+                distance_pour_manger = 1.5  # (avant : 3.0, c'est plus réaliste)
+                for aliment in self.nourriture:
+                    distance_x = aliment["x"] - creature.x
+                    distance_y = aliment["y"] - creature.y
+                    distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
+                    if distance < distance_pour_manger:
+                        distance_pour_manger = distance
+                        nourriture_mangee = aliment
 
-            # Si elle a repéré de la nourriture, elle va vers elle
-            # Sinon, elle se déplace au hasard comme avant
-            if nourriture_la_plus_proche is not None:
-                creature.se_diriger_vers(nourriture_la_plus_proche["x"], nourriture_la_plus_proche["y"])
-            else:
-                creature.bouger()
+                if nourriture_mangee is not None:
+                    creature.manger(nourriture_mangee["energie"])
+                    self.nourriture.remove(nourriture_mangee)
+        else:
+            # 🌙 LA NUIT : les créatures dorment et la nourriture pousse
+            for creature in self.creatures:
+                if creature.vivant:
+                    creature.perdre_energie(0.2)  # dormir coûte un peu d'énergie
+            self.faire_pousser_nourriture()
 
-            # Si elle n'a plus d'énergie, elle ne peut plus manger
-            if not creature.vivant:
-                continue
+        # On fait avancer l'horloge du cycle
+        self.tick = self.tick + 1
 
-            # 3. Elle cherche la nourriture la plus proche
-            nourriture_mangee = None
-            distance_min = 3.0  # distance à laquelle elle peut voir/manger
-            for aliment in self.nourriture:
-                distance_x = aliment["x"] - creature.x
-                distance_y = aliment["y"] - creature.y
-                distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
-                if distance < distance_min:
-                    distance_min = distance
-                    nourriture_mangee = aliment
+        if self.phase == "jour" and self.tick >= self.ETAPES_PAR_JOUR:
+            # Le jour se termine, la nuit arrive
+            self.phase = "nuit"
+            self.tick = 0
+        elif self.phase == "nuit" and self.tick >= self.ETAPES_PAR_NUIT:
+            # La nuit se termine : nouvelle journée !
+            self.phase = "jour"
+            self.tick = 0
+            self.jour = self.jour + 1
 
-            # 4. Si elle a trouvé, elle mange
-            if nourriture_mangee is not None:
-                creature.manger(nourriture_mangee["energie"])
-                self.nourriture.remove(nourriture_mangee)
+            # Les créatures vieillissent
+            for creature in self.creatures:
+                creature.vieillir()
 
-        # 5. On enlève les créatures mortes et on compte les décès
-        creatures_encore_vivantes = []
-
-        for creature in self.creatures:
-            if creature.vivant:
-                creatures_encore_vivantes.append(creature)
-            else:
-                self.nb_morts += 1
-
-        self.creatures = creatures_encore_vivantes
+            # On enlève les créatures mortes et on compte les décès
+            creatures_encore_vivantes = []
+            for creature in self.creatures:
+                if creature.vivant:
+                    creatures_encore_vivantes.append(creature)
+                else:
+                    self.nb_morts = self.nb_morts + 1
+            self.creatures = creatures_encore_vivantes
