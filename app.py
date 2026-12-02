@@ -43,8 +43,8 @@ else:
     
         # On fait avancer la simulation, sauf si elle est en pause
         if not en_pause:
-        for numero_etape in range(vitesse):
-        simulation.etape_de_journee()
+           for numero_etape in range(vitesse):
+              simulation.etape_de_journee()
 
     # Les compteurs
     c1, c2, c3, c4 = st.columns(4)
