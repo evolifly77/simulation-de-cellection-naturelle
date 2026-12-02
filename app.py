@@ -4,25 +4,31 @@
 import streamlit as st
 import matplotlib.pyplot as plt
 from simulation import Simulation
+from streamlit_autorefresh import st_autorefresh
 
 # Configuration de la page
 st.set_page_config(page_title="EVOLUTION SIMULATOR", page_icon="🧬")
 st.title("🧬 EVOLUTION SIMULATOR")
 st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
+# Le site se rafraîchit tout seul toutes les 4 secondes : c'est le temps qui passe !
+st_autorefresh(interval=4000, key="horloge")
 
 # Streamlit relit le fichier à chaque clic.
 # On garde donc la simulation en mémoire avec st.session_state.
 if "simulation" not in st.session_state:
     st.session_state.simulation = None
 
-# Boutons de contrôle
-colonne1, colonne2, colonne3 = st.columns(3)
+# Le réglage de la vitesse et le pause
+vitesse = st.slider("⚡ Vitesse (étapes par mise à jour)", 1, 4, 1)
+en_pause = st.checkbox("⏸️ Pause")
+
+colonne1, colonne2 = st.columns(2)
 with colonne1:
     if st.button("▶️ Nouvelle simulation"):
         st.session_state.simulation = Simulation()
 with colonne2:
-    if st.button("⏭️ Avancer d'un jour"):
-        if st.session_state.simulation is not None:
+    if st.button("🔄 Réinitialiser"):
+        st.session_state.simulation = None
             st.session_state.simulation.passer_un_jour()
 with colonne3:
     if st.button("🔄 Réinitialiser"):
