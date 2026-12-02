@@ -22,6 +22,8 @@ if "simulation" not in st.session_state:
 # Le réglage de la vitesse et le pause
 vitesse = st.slider("⚡ Vitesse (étapes par mise à jour)", 1, 4, 1)
 en_pause = st.checkbox("⏸️ Pause")
+# Le multiplicateur de nourriture : 1 = juste assez, 2 = deux fois plus...
+multiplier_nourriture = st.number_input("🍃 Multiplicateur de nourriture", 0.5, 5.0, 1.0, 0.5)
 
 colonne1, colonne2 = st.columns(2)
 with colonne1:
@@ -36,6 +38,9 @@ simulation = st.session_state.simulation
 if simulation is None:
     st.info("Clique sur **▶️ Nouvelle simulation** pour commencer !")
 else:
+        # On applique le multiplicateur choisi, même pendant la simulation
+    simulation.multiplier_nourriture = multiplier_nourriture
+    
     # On fait avancer la simulation, sauf si elle est en pause
     if not en_pause:
         for numero_etape in range(vitesse):
