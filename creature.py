@@ -48,7 +48,7 @@ class Creature:
         self.x = self.x + pas_x
         self.y = self.y + pas_y
         # Se déplacer coûte de l'énergie : plus vite = plus cher
-        self.perdre_energie(0.5 * self.vitesse)
+        self.perdre_energie(0.1 * self.vitesse)
     def se_diriger_vers(self, cible_x, cible_y):
         """La créature avance vers un point précis (par exemple de la nourriture)."""
         # On calcule la distance jusqu'à la cible
