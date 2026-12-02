@@ -10,7 +10,7 @@ class Simulation:
     # Le cycle jour/nuit : 15 étapes le jour + 15 la nuit = 2 minutes
     ETAPES_PAR_JOUR = 15
     ETAPES_PAR_NUIT = 15
-   def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
+    def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
         self.hauteur = hauteur
