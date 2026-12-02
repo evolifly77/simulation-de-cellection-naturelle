@@ -68,7 +68,8 @@ else:
     # Les créatures en bleu
     creatures_x = [creature.x for creature in simulation.creatures]
     creatures_y = [creature.y for creature in simulation.creatures]
-    axes.scatter(creatures_x, creatures_y, c="blue", s=40, label="Créatures")
+       couleur_creatures = "white" if simulation.est_la_nuit() else "blue"
+    axes.scatter(creatures_x, creatures_y, c=couleur_creatures, s=40, label="Créatures")
 
     axes.legend()
     st.pyplot(figure)
