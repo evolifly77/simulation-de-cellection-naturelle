@@ -73,7 +73,7 @@ class Simulation:
 
                 # Elle cherche la nourriture la plus proche
                 nourriture_la_plus_proche = None
-                distance_min = 15.0
+                distance_min = 100.0
 
                 for aliment in self.nourriture:
                     distance_x = aliment["x"] - creature.x
