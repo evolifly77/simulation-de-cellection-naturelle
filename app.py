@@ -1,6 +1,6 @@
 # app.py
 # Ce fichier crée le site web avec Streamlit.
-
+d
 import streamlit as st
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D  # pour dessiner une légende fixe
