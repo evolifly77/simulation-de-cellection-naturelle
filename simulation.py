@@ -10,11 +10,11 @@ class Simulation:
     # Le cycle jour/nuit : 15 étapes le jour + 15 la nuit = 2 minutes
     ETAPES_PAR_JOUR = 15
     ETAPES_PAR_NUIT = 15
-    def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, nourriture_par_jour=25):
+       def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
         self.hauteur = hauteur
-        self.nourriture_par_jour = nourriture_par_jour
+        self.multiplier_nourriture = multiplier_nourriture
         self.jour = 0
   # Tout le reste de ton initialisation...
   # Listes du monde
@@ -33,18 +33,27 @@ class Simulation:
                 x=random.uniform(0, self.largeur),
                 y=random.uniform(0, self.hauteur)
             )
+            # De la nourriture existe dès le début de la simulation
+        self.faire_pousser_nourriture()
             self.creatures.append(nouvelle_creature)
+
     def population_actuelle(self):
         return len([creature for creature in self.creatures if creature.vivant])
     
 
-    def faire_pousser_nourriture(self):
-        """Chaque jour, de la nouvelle nourriture apparaît au hasard."""
-        for i in range(self.nourriture_par_jour):
+       def faire_pousser_nourriture(self):
+        """Fait pousser la quantité de nourriture nécessaire aux créatures."""
+        # La quantité de base : assez pour nourrir toutes les créatures vivantes
+        quantite = round(self.population_actuelle() * self.multiplier_nourriture)
+        if quantite < 1:
+            quantite = 1  # il faut toujours un minimum de nourriture
+
+        for i in range(quantite):
             self.nourriture.append({
                 "x": random.uniform(0, self.largeur),
                 "y": random.uniform(0, self.hauteur),
-                "energie": 30  # l'énergie donnée par un aliment
+                "energie": 30,
+                "age_cycles": 0  # nombre de cycles jour/nuit vécus par cet aliment
             })
 
     def est_la_nuit(self):
@@ -96,6 +105,15 @@ class Simulation:
             for creature in self.creatures:
                 if creature.vivant:
                     creature.perdre_energie(0.2)  # dormir coûte un peu d'énergie
+            # La nourriture vieillit : au bout de 3 cycles, elle disparaît
+            nourriture_fraiche = []
+            for aliment in self.nourriture:
+                aliment["age_cycles"] = aliment["age_cycles"] + 1
+                if aliment["age_cycles"] <= 3:
+                    nourriture_fraiche.append(aliment)
+            self.nourriture = nourriture_fraiche
+
+            # Puis de la nouvelle nourriture pousse
             self.faire_pousser_nourriture()
 
         # On fait avancer l'horloge du cycle
