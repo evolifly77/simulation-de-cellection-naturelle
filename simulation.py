@@ -114,8 +114,7 @@ class Simulation:
                     nourriture_fraiche.append(aliment)
             self.nourriture = nourriture_fraiche
 
-            # Puis de la nouvelle nourriture pousse
-            self.faire_pousser_nourriture()
+           
 
         # On fait avancer l'horloge du cycle
         self.tick = self.tick + 1
@@ -129,6 +128,8 @@ class Simulation:
             self.phase = "jour"
             self.tick = 0
             self.jour = self.jour + 1
+            # Une nouvelle pousse de nourriture au début du jour
+            self.faire_pousser_nourriture()
 
             # Les créatures vieillissent
             for creature in self.creatures:
