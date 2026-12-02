@@ -33,7 +33,7 @@ class Creature:
     def perdre_energie(self, montant):
         """Fait perdre de l'énergie à la créature."""
         self.energie = self.energie - montant
-        if self.energie <= 1:
+        if self.energie <= 0:
             self.vivant = False  # la créature meurt de faim
 
     def manger(self, energie_nourriture):
