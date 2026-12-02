@@ -10,21 +10,21 @@ class Simulation:
     # Le cycle jour/nuit : 15 étapes le jour + 15 la nuit = 2 minutes
     ETAPES_PAR_JOUR = 15
     ETAPES_PAR_NUIT = 15
-       def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
+   def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
         self.hauteur = hauteur
         self.multiplier_nourriture = multiplier_nourriture
         self.jour = 0
-  # Tout le reste de ton initialisation...
-  # Listes du monde
+        # Tout le reste de ton initialisation...
+        # Listes du monde
         self.creatures = []
         self.nourriture = []  
 
         # Compteurs pour les statistiques
         self.nb_morts = 0
         self.nb_naissances = 0
-              # L'horloge du cycle jour/nuit
+        # L'horloge du cycle jour/nuit
         self.tick = 0        # position dans la phase en cours
         self.phase = "jour"  # "jour" ou "nuit"
         # On crée les créatures du départ à des positions au hasard
@@ -33,10 +33,11 @@ class Simulation:
                 x=random.uniform(0, self.largeur),
                 y=random.uniform(0, self.hauteur)
             )
-            # De la nourriture existe dès le début de la simulation
-        self.faire_pousser_nourriture()
             self.creatures.append(nouvelle_creature)
-
+            
+            # De la nourriture existe dès le début de la simulation
+            self.faire_pousser_nourriture()
+            
     def population_actuelle(self):
         return len([creature for creature in self.creatures if creature.vivant])
     
