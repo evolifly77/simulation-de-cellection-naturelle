@@ -17,7 +17,7 @@ class Creature:
         self.vitesse = 1.0        # distance parcourue par jour
         self.energie = 100.0      # énergie actuelle (0 = mort)
         self.energie_max = 100.0  # réserve maximum
-        self.esperance_vie = 10   # nombre de jours maximum
+        self.esperance_vie = 30   # nombre de jours maximum
         self.taille = 1.0
         self.age = 0              # jours vécus depuis la naissance
 
