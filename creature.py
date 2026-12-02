@@ -20,7 +20,7 @@ class Creature:
         self.esperance_vie = 15   # nombre de jours maximum
         self.taille = 1.0
         self.age = 0              # jours vécus depuis la naissance
-        self.dernier_jour_reproduction = 0
+        self.dernier_jour_reproduction = -2  # -2 pour pouvoir se reproduire dès le jour 1
         
         # La créature est vivante à sa création
         self.vivant = True
@@ -62,6 +62,11 @@ class Creature:
             pas_y = distance_y / distance * self.vitesse
             self.x = self.x + pas_x
             self.y = self.y + pas_y
+    def peut_se_reproduire(self, jour_actuel):
+        """Renvoie True si la créature a le droit de se reproduire maintenant."""
+        assez_energie = self.energie >= 50                       # il faut être en forme
+        repos_ok = (jour_actuel - self.dernier_jour_reproduction) >= 2  # 2 jours de repos
+        return self.vivant and assez_energie and repos_ok
 
         # Se déplacer coûte toujours de l'énergie
         self.perdre_energie(1.0 * self.vitesse)
