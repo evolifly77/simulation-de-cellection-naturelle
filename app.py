@@ -12,7 +12,7 @@ st.title("🧬 EVOLUTION SIMULATOR")
 st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
 
 # Le site se rafraîchit tout seul toutes les 4 secondes : c'est le temps qui passe !
-st_autorefresh(interval=100, key="horloge")
+st_autorefresh(interval=500, key="horloge")
 
 # Streamlit relit le fichier à chaque clic.
 # On garde donc la simulation en mémoire avec st.session_state.
