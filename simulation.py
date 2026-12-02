@@ -34,15 +34,15 @@ class Simulation:
                 y=random.uniform(0, self.hauteur)
             )
             self.creatures.append(nouvelle_creature)
-            
-            # De la nourriture existe dès le début de la simulation
-            self.faire_pousser_nourriture()
+
+        # De la nourriture existe dès le début de la simulation
+        self.faire_pousser_nourriture()
             
     def population_actuelle(self):
         return len([creature for creature in self.creatures if creature.vivant])
     
 
-       def faire_pousser_nourriture(self):
+    def faire_pousser_nourriture(self):
         """Fait pousser la quantité de nourriture nécessaire aux créatures."""
         # La quantité de base : assez pour nourrir toutes les créatures vivantes
         quantite = round(self.population_actuelle() * self.multiplier_nourriture)
