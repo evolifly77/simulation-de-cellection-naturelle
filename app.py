@@ -39,9 +39,13 @@ simulation = st.session_state.simulation
 if simulation is None:
     st.info("Clique sur **▶️ Nouvelle simulation** pour commencer !")
 else:
+        # On fait avancer la simulation, sauf si elle est en pause
+    if not en_pause:
+        for numero_etape in range(vitesse):
+            simulation.etape_de_journee()
     # Les compteurs
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("📅 Jour", simulation.jour)
+       c1.metric("📅 Jour", simulation.jour, "🌙 Nuit" if simulation.est_la_nuit() else "☀️ Jour")
     c2.metric("🐾 Population", simulation.population_actuelle())
     c3.metric("💀 Morts", simulation.nb_morts)
     c4.metric("🍃 Nourriture", len(simulation.nourriture))
@@ -52,7 +56,10 @@ else:
     axes.set_xlim(0, simulation.largeur)
     axes.set_ylim(0, simulation.hauteur)
     axes.set_title(f"Jour {simulation.jour}")
-
+    # La nuit, le fond devient noir
+    if simulation.est_la_nuit():
+        axes.set_facecolor("black")
+        
     # La nourriture en vert
     nourriture_x = [aliment["x"] for aliment in simulation.nourriture]
     nourriture_y = [aliment["y"] for aliment in simulation.nourriture]
