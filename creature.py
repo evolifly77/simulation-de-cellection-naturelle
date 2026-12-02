@@ -4,7 +4,7 @@
 import random
 
 
-# Valeurs normales utilisées lorsque la caractéristique n'est pas activée.
+# Valeurs normales quand une créature ne possède pas le caractère.
 VALEURS_DEFAUT = {
     "vitesse": 1.0,
     "energie_max": 100.0,
@@ -13,14 +13,23 @@ VALEURS_DEFAUT = {
     "energie_depart": 100.0,
 }
 
-# Plages utilisées pour les créatures du début du monde.
-# Tu peux modifier les minimums et maximums directement ici.
+# Valeurs min/max tirées quand une créature obtient le caractère.
 PLAGES_CARACTERISTIQUES = {
     "vitesse": (0.5, 2.5),
     "energie_max": (50.0, 200.0),
     "esperance_vie": (10, 50),
     "taille": (0.5, 2.0),
     "energie_depart": (20.0, 100.0),
+}
+
+# Probabilité qu'un monstre de départ possède chaque caractère.
+# 0.40 = 40 %. Modifie ces nombres pour régler les chances.
+PROBABILITES_CARACTERISTIQUES = {
+    "vitesse": 0.40,
+    "energie_max": 0.40,
+    "esperance_vie": 0.40,
+    "taille": 0.40,
+    "energie_depart": 0.40,
 }
 
 NOMS_CARACTERISTIQUES = {
@@ -42,28 +51,30 @@ class Creature:
         if caracteristiques_aleatoires is None:
             caracteristiques_aleatoires = set()
 
-        self.caracteristiques_aleatoires = set(caracteristiques_aleatoires)
+        # Caractères autorisés par les cases cochées sur le site.
+        self.caracteristiques_disponibles = set(caracteristiques_aleatoires)
 
-        # Valeurs normales par défaut.
-        self.vitesse = VALEURS_DEFAUT["vitesse"]
-        self.energie_max = VALEURS_DEFAUT["energie_max"]
-        self.esperance_vie = VALEURS_DEFAUT["esperance_vie"]
-        self.taille = VALEURS_DEFAUT["taille"]
-        self.energie_depart = VALEURS_DEFAUT["energie_depart"]
+        # Caractères que CETTE créature possède réellement.
+        self.genes = set()
 
-        # Les caractéristiques cochées reçoivent une valeur aléatoire.
-        for nom in self.caracteristiques_aleatoires:
-            if nom not in PLAGES_CARACTERISTIQUES:
-                continue
-
-            minimum, maximum = PLAGES_CARACTERISTIQUES[nom]
-
-            if nom == "esperance_vie":
-                valeur = random.randint(int(minimum), int(maximum))
-            else:
-                valeur = random.uniform(minimum, maximum)
-
+        # Valeurs normales.
+        for nom, valeur in VALEURS_DEFAUT.items():
             setattr(self, nom, valeur)
+
+        # Chaque caractère coché a une chance individuelle d'apparaître.
+        for nom in self.caracteristiques_disponibles:
+            probabilite = PROBABILITES_CARACTERISTIQUES.get(nom, 0.0)
+
+            if random.random() < probabilite:
+                self.genes.add(nom)
+                minimum, maximum = PLAGES_CARACTERISTIQUES[nom]
+
+                if nom == "esperance_vie":
+                    valeur = random.randint(int(minimum), int(maximum))
+                else:
+                    valeur = random.uniform(minimum, maximum)
+
+                setattr(self, nom, valeur)
 
         # L'énergie de départ ne peut pas dépasser la réserve maximale.
         self.energie_depart = min(self.energie_depart, self.energie_max)
