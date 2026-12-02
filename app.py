@@ -10,6 +10,7 @@ from streamlit_autorefresh import st_autorefresh
 st.set_page_config(page_title="EVOLUTION SIMULATOR", page_icon="🧬")
 st.title("🧬 EVOLUTION SIMULATOR")
 st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
+
 # Le site se rafraîchit tout seul toutes les 4 secondes : c'est le temps qui passe !
 st_autorefresh(interval=4000, key="horloge")
 
@@ -29,23 +30,20 @@ with colonne1:
 with colonne2:
     if st.button("🔄 Réinitialiser"):
         st.session_state.simulation = None
-            st.session_state.simulation.passer_un_jour()
-with colonne3:
-    if st.button("🔄 Réinitialiser"):
-        st.session_state.simulation = None
 
 simulation = st.session_state.simulation
 
 if simulation is None:
     st.info("Clique sur **▶️ Nouvelle simulation** pour commencer !")
 else:
-        # On fait avancer la simulation, sauf si elle est en pause
+    # On fait avancer la simulation, sauf si elle est en pause
     if not en_pause:
         for numero_etape in range(vitesse):
             simulation.etape_de_journee()
+
     # Les compteurs
     c1, c2, c3, c4 = st.columns(4)
-       c1.metric("📅 Jour", simulation.jour, "🌙 Nuit" if simulation.est_la_nuit() else "☀️ Jour")
+    c1.metric("📅 Jour", simulation.jour, "🌙 Nuit" if simulation.est_la_nuit() else "☀️ Jour")
     c2.metric("🐾 Population", simulation.population_actuelle())
     c3.metric("💀 Morts", simulation.nb_morts)
     c4.metric("🍃 Nourriture", len(simulation.nourriture))
@@ -56,19 +54,20 @@ else:
     axes.set_xlim(0, simulation.largeur)
     axes.set_ylim(0, simulation.hauteur)
     axes.set_title(f"Jour {simulation.jour}")
+
     # La nuit, le fond devient noir
     if simulation.est_la_nuit():
         axes.set_facecolor("black")
-        
+
     # La nourriture en vert
     nourriture_x = [aliment["x"] for aliment in simulation.nourriture]
     nourriture_y = [aliment["y"] for aliment in simulation.nourriture]
     axes.scatter(nourriture_x, nourriture_y, c="green", s=10, label="Nourriture")
 
-    # Les créatures en bleu
+    # Les créatures en bleu (blanches la nuit pour bien les voir)
     creatures_x = [creature.x for creature in simulation.creatures]
     creatures_y = [creature.y for creature in simulation.creatures]
-       couleur_creatures = "white" if simulation.est_la_nuit() else "blue"
+    couleur_creatures = "white" if simulation.est_la_nuit() else "blue"
     axes.scatter(creatures_x, creatures_y, c=couleur_creatures, s=40, label="Créatures")
 
     axes.legend()
