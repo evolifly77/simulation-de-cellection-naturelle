@@ -35,16 +35,17 @@ with colonne2:
 
 simulation = st.session_state.simulation
 
+
 if simulation is None:
     st.info("Clique sur **▶️ Nouvelle simulation** pour commencer !")
 else:
-        # On applique le multiplicateur choisi, même pendant la simulation
-        simulation.multiplier_nourriture = multiplier_nourriture
-    
-        # On fait avancer la simulation, sauf si elle est en pause
-        if not en_pause:
-           for numero_etape in range(vitesse):
-              simulation.etape_de_journee()
+    # On applique le multiplicateur choisi
+    simulation.multiplier_nourriture = multiplier_nourriture
+
+    # On fait avancer la simulation, sauf si elle est en pause
+    if not en_pause:
+        for numero_etape in range(vitesse):
+            simulation.etape_de_journee()
 
     # Les compteurs
     c1, c2, c3, c4 = st.columns(4)
@@ -69,7 +70,7 @@ else:
     nourriture_y = [aliment["y"] for aliment in simulation.nourriture]
     axes.scatter(nourriture_x, nourriture_y, c="green", s=10, label="Nourriture")
 
-    # Les créatures en bleu (blanches la nuit pour bien les voir)
+    # Les créatures en bleu (blanches la nuit)
     creatures_x = [creature.x for creature in simulation.creatures]
     creatures_y = [creature.y for creature in simulation.creatures]
     couleur_creatures = "white" if simulation.est_la_nuit() else "blue"
