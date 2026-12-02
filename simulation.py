@@ -10,16 +10,16 @@ class Simulation:
     # Le cycle jour/nuit : 120 étapes le jour + 120 la nuit = 2 minutes
     ETAPES_PAR_JOUR = 120
     ETAPES_PAR_NUIT = 120
+
     def __init__(self, nb_creatures_depart=20, largeur=100, hauteur=100, multiplier_nourriture=1.0):
         # La carte est un carré qui va de 0 à "largeur" et de 0 à "hauteur"
         self.largeur = largeur
         self.hauteur = hauteur
         self.multiplier_nourriture = multiplier_nourriture
         self.jour = 0
-        # Tout le reste de ton initialisation...
         # Listes du monde
         self.creatures = []
-        self.nourriture = []  
+        self.nourriture = []
 
         # Compteurs pour les statistiques
         self.nb_morts = 0
@@ -37,10 +37,9 @@ class Simulation:
 
         # De la nourriture existe dès le début de la simulation
         self.faire_pousser_nourriture()
-            
+
     def population_actuelle(self):
         return len([creature for creature in self.creatures if creature.vivant])
-    
 
     def faire_pousser_nourriture(self):
         """Fait pousser la quantité de nourriture nécessaire aux créatures."""
@@ -61,7 +60,7 @@ class Simulation:
         """Renvoie True si on est la nuit."""
         return self.phase == "nuit"
 
-        def faire_reproduction(self):
+    def faire_reproduction(self):
         """Fait se reproduire les créatures proches et en pleine forme."""
         nouveaux_bebes = []
         deja_utilisees = []  # les créatures qui se reproduisent à ce tour
@@ -144,7 +143,7 @@ class Simulation:
                         nourriture_la_plus_proche["x"],
                         nourriture_la_plus_proche["y"]
                     )
-                    
+
                 # Si elle meurt pendant son déplacement, elle ne mange pas
                 if not creature.vivant:
                     continue
@@ -190,6 +189,7 @@ class Simulation:
             for creature in self.creatures:
                 if creature.vivant:
                     creature.vieillir()
+
             # La reproduction a lieu au début de chaque nouveau jour
             self.faire_reproduction()
 
