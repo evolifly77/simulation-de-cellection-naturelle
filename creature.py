@@ -16,7 +16,7 @@ class Creature:
         # Caractéristiques (avec des valeurs par défaut pour ne pas tricher)
         self.vitesse = 1.0        # distance parcourue par jour
         self.energie = 100.0      # énergie actuelle (0 = mort)
-        self.energie_max = 0.0  # réserve maximum
+        self.energie_max = 50.0  # réserve maximum
         self.esperance_vie = 15   # nombre de jours maximum
         self.taille = 1.0
         self.age = 0              # jours vécus depuis la naissance
