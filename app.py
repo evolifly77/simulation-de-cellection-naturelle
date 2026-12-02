@@ -41,9 +41,9 @@ else:
         # On applique le multiplicateur choisi, même pendant la simulation
         simulation.multiplier_nourriture = multiplier_nourriture
     
-    # On fait avancer la simulation, sauf si elle est en pause
-    if not en_pause:
-        for numero_etape in range(vitesse):
+        # On fait avancer la simulation, sauf si elle est en pause
+        if not en_pause:
+            for numero_etape in range(vitesse):
             simulation.etape_de_journee()
 
     # Les compteurs
