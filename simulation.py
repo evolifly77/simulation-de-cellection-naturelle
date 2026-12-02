@@ -61,6 +61,60 @@ class Simulation:
         """Renvoie True si on est la nuit."""
         return self.phase == "nuit"
 
+        def faire_reproduction(self):
+        """Fait se reproduire les créatures proches et en pleine forme."""
+        nouveaux_bebes = []
+        deja_utilisees = []  # les créatures qui se reproduisent à ce tour
+
+        for creature in self.creatures:
+            if not creature.peut_se_reproduire(self.jour):
+                continue
+            if creature in deja_utilisees:
+                continue
+
+            # On cherche un partenaire à moins de 1.5 unité
+            partenaire = None
+            distance_min = 1.5
+            for autre in self.creatures:
+                if autre is creature or not autre.peut_se_reproduire(self.jour):
+                    continue
+                if autre in deja_utilisees:
+                    continue
+                distance = ((autre.x - creature.x) ** 2 + (autre.y - creature.y) ** 2) ** 0.5
+                if distance < distance_min:
+                    distance_min = distance
+                    partenaire = autre
+
+            if partenaire is None:
+                continue  # pas de partenaire à côté, on passe
+
+            # Les deux parents paient le coût de la reproduction
+            creature.perdre_energie(25)
+            partenaire.perdre_energie(25)
+            creature.dernier_jour_reproduction = self.jour
+            partenaire.dernier_jour_reproduction = self.jour
+            deja_utilisees.append(creature)
+            deja_utilisees.append(partenaire)
+
+            # Entre 1 et 3 bébés naissent près des parents
+            nombre_bebes = random.randint(1, 3)
+            for i in range(nombre_bebes):
+                bebe = Creature(
+                    x=creature.x + random.uniform(-2, 2),
+                    y=creature.y + random.uniform(-2, 2)
+                )
+                # Hérédité : le bébé prend la moyenne des parents, avec ±10 % d'aléatoire
+                bebe.vitesse = (creature.vitesse + partenaire.vitesse) / 2 * random.uniform(0.9, 1.1)
+                bebe.energie_max = (creature.energie_max + partenaire.energie_max) / 2 * random.uniform(0.9, 1.1)
+                bebe.energie = bebe.energie_max / 2
+                bebe.esperance_vie = (creature.esperance_vie + partenaire.esperance_vie) / 2 * random.uniform(0.9, 1.1)
+                bebe.taille = (creature.taille + partenaire.taille) / 2 * random.uniform(0.9, 1.1)
+                nouveaux_bebes.append(bebe)
+
+        # On ajoute les bébés au monde et on compte les naissances
+        for bebe in nouveaux_bebes:
+            self.creatures.append(bebe)
+        self.nb_naissances = self.nb_naissances + len(nouveaux_bebes)
 
     def etape_de_journee(self):
         """Fait avancer le monde d'une petite étape."""
@@ -136,6 +190,8 @@ class Simulation:
             for creature in self.creatures:
                 if creature.vivant:
                     creature.vieillir()
+            # La reproduction a lieu au début de chaque nouveau jour
+            self.faire_reproduction()
 
             # La nourriture vieillit une fois par nuit
             nourriture_fraiche = []
