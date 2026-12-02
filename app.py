@@ -11,7 +11,7 @@ st.set_page_config(page_title="EVOLUTION SIMULATOR", page_icon="🧬")
 st.title("🧬 EVOLUTION SIMULATOR")
 st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
 
-# Le site se rafraîchit tout seul toutes les 4 secondes : c'est le temps qui passe !
+# Le site se rafraîchit tout seul toutes les 0.5 secondes : c'est le temps qui passe !
 st_autorefresh(interval=500, key="horloge")
 
 # Streamlit relit le fichier à chaque clic.
