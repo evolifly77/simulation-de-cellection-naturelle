@@ -28,7 +28,10 @@ multiplier_nourriture = st.number_input("🍃 Multiplicateur de nourriture", 0.5
 colonne1, colonne2 = st.columns(2)
 with colonne1:
     if st.button("▶️ Nouvelle simulation"):
-        st.session_state.simulation = Simulation()
+st.session_state.simulation = Simulation(
+    multiplier_nourriture=multiplier_nourriture
+)
+
 with colonne2:
     if st.button("🔄 Réinitialiser"):
         st.session_state.simulation = None
