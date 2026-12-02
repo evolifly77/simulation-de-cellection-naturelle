@@ -63,7 +63,15 @@ class Simulation:
 
     def etape_de_journee(self):
         """Fait avancer le monde d'une petite étape (appelée automatiquement)."""
-
+            # On enlève les créatures mortes et on compte les décès
+            creatures_encore_vivantes = []
+            for creature in self.creatures:
+                if creature.vivant:
+                    creatures_encore_vivantes.append(creature)
+                else:
+                    self.nb_morts = self.nb_morts + 1
+            self.creatures = creatures_encore_vivantes
+        
         if self.phase == "jour":
             # ☀️ LE JOUR : les créatures bougent et cherchent à manger
             for creature in self.creatures:
@@ -86,7 +94,8 @@ class Simulation:
                     creature.se_diriger_vers(nourriture_la_plus_proche["x"], nourriture_la_plus_proche["y"])
                 else:
                     creature.bouger()
-
+                        if not creature.vivant:
+                            continue
                 # Elle mange si la nourriture est tout près
                 nourriture_mangee = None
                 distance_pour_manger = 1.5  # (avant : 3.0, c'est plus réaliste)
@@ -134,12 +143,3 @@ class Simulation:
             # Les créatures vieillissent
             for creature in self.creatures:
                 creature.vieillir()
-
-            # On enlève les créatures mortes et on compte les décès
-            creatures_encore_vivantes = []
-            for creature in self.creatures:
-                if creature.vivant:
-                    creatures_encore_vivantes.append(creature)
-                else:
-                    self.nb_morts = self.nb_morts + 1
-            self.creatures = creatures_encore_vivantes
