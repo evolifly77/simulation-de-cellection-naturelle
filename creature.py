@@ -33,7 +33,7 @@ class Creature:
     def perdre_energie(self, montant):
         """Fait perdre de l'énergie à la créature."""
         self.energie = self.energie - montant
-        if self.energie <= 2:
+        if self.energie <= 1:
             self.vivant = False  # la créature meurt de faim
 
     def manger(self, energie_nourriture):
@@ -47,7 +47,7 @@ class Creature:
         self.x = self.x + pas_x
         self.y = self.y + pas_y
         # Se déplacer coûte de l'énergie : plus vite = plus cher
-        self.perdre_energie(1.0 * self.vitesse)
+        self.perdre_energie(0.5 * self.vitesse)
     def se_diriger_vers(self, cible_x, cible_y):
         """La créature avance vers un point précis (par exemple de la nourriture)."""
         # On calcule la distance jusqu'à la cible
