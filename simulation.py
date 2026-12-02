@@ -53,7 +53,7 @@ class Simulation:
             self.nourriture.append({
                 "x": random.uniform(0, self.largeur),
                 "y": random.uniform(0, self.hauteur),
-                "energie": 5,
+                "energie": 10,
                 "age_cycles": 0  # nombre de cycles jour/nuit vécus par cet aliment
             })
 
