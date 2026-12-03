@@ -10,12 +10,12 @@ from creature import NOMS_CARACTERISTIQUES, PLAGES_CARACTERISTIQUES
 
 
 st.set_page_config(
-    page_title="EVOLUTION SIMULATOR",
+    page_title="VIE SIMULATOR",
     page_icon="🧬",
     layout="wide",
 )
-st.title("🧬 EVOLUTION SIMULATOR")
-st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
+st.title("🧬 VIE SIMULATOR")
+st.caption("VIE SIMULATOR BY evolifly77 🧬")
 
 st_autorefresh(interval=500, key="horloge")
 
