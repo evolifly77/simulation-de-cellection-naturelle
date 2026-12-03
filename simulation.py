@@ -1,5 +1,5 @@
 # simulation.py
-# Ce fichier gère le monde : les journées, la nourriture, la reproduction et les statistiques.
+# Ce fichier gère le monde, les créatures, la reproduction et les statistiques.
 
 import random
 from creature import (
@@ -11,9 +11,6 @@ from creature import (
 
 
 class Simulation:
-    """Le monde entier avec ses créatures et sa nourriture."""
-
-    # 120 étapes le jour + 120 étapes la nuit = 2 minutes à 1 étape / 0,5 seconde.
     ETAPES_PAR_JOUR = 120
     ETAPES_PAR_NUIT = 120
 
@@ -28,46 +25,51 @@ class Simulation:
         self.largeur = largeur
         self.hauteur = hauteur
         self.multiplier_nourriture = multiplier_nourriture
+        self.caracteristiques_aleatoires = set(caracteristiques_aleatoires or [])
         self.jour = 0
-
-        if caracteristiques_aleatoires is None:
-            caracteristiques_aleatoires = []
-
-        self.caracteristiques_aleatoires = set(caracteristiques_aleatoires)
-
-        self.creatures = []
-        self.nourriture = []
-
-        self.nb_morts = 0
-        self.nb_naissances = 0
-
         self.tick = 0
         self.phase = "jour"
+        self.creatures = []
+        self.nourriture = []
+        self.nb_morts = 0
+        self.nb_naissances = 0
+        self.prochain_id = 1
 
-        # L'historique : une ligne enregistrée à chaque nouveau jour
-        self.historique = []
-
-        # Création des créatures de départ.
         for _ in range(nb_creatures_depart):
-            nouvelle_creature = Creature(
-                x=random.uniform(0, self.largeur),
-                y=random.uniform(0, self.hauteur),
-                caracteristiques_aleatoires=self.caracteristiques_aleatoires,
-            )
-            self.creatures.append(nouvelle_creature)
-
-        # Le multiplicateur est déjà connu : il s'applique dès le départ.
+            self.creatures.append(self.creer_creature(
+                random.uniform(0, self.largeur),
+                random.uniform(0, self.hauteur),
+            ))
         self.faire_pousser_nourriture()
 
+    def creer_creature(self, x, y, sexe=None):
+        creature = Creature(
+            x=x,
+            y=y,
+            caracteristiques_aleatoires=self.caracteristiques_aleatoires,
+            identifiant=self.prochain_id,
+            sexe=sexe,
+        )
+        self.prochain_id += 1
+        return creature
+
     def population_actuelle(self):
-        """Renvoie le nombre de créatures vivantes."""
-        return sum(1 for creature in self.creatures if creature.vivant)
+        return sum(1 for c in self.creatures if c.vivant)
+
+    def statistiques_sexes(self):
+        vivantes = [c for c in self.creatures if c.vivant]
+        total = len(vivantes)
+        males = sum(1 for c in vivantes if c.sexe == "Mâle")
+        femelles = total - males
+        return {
+            "Mâles": males,
+            "Femelles": femelles,
+            "% mâles": round(males / total * 100, 1) if total else 0,
+            "% femelles": round(femelles / total * 100, 1) if total else 0,
+        }
 
     def faire_pousser_nourriture(self):
-        """Fait pousser une quantité de nourriture liée à la population."""
-        quantite = round(self.population_actuelle() * self.multiplier_nourriture)
-        quantite = max(1, quantite)
-
+        quantite = max(1, round(self.population_actuelle() * self.multiplier_nourriture))
         for _ in range(quantite):
             self.nourriture.append({
                 "x": random.uniform(0, self.largeur),
@@ -80,73 +82,94 @@ class Simulation:
         return self.phase == "nuit"
 
     def faire_reproduction(self):
-        """Les créatures adultes proches peuvent se reproduire."""
         nouveaux_bebes = []
         deja_utilisees = set()
+        adultes = [c for c in self.creatures if c.peut_se_reproduire(self.jour)]
 
-        for creature in self.creatures:
+        for creature in adultes:
             if creature in deja_utilisees:
                 continue
-            if not creature.peut_se_reproduire(self.jour):
-                continue
 
+            # Une femelle doit trouver un mâle, et inversement.
+            partenaires = [
+                autre for autre in adultes
+                if autre is not creature
+                and autre not in deja_utilisees
+                and autre.sexe != creature.sexe
+            ]
             partenaire = None
-            distance_min_carree = 1.5 ** 2
-
-            for autre in self.creatures:
-                if autre is creature or autre in deja_utilisees:
-                    continue
-                if not autre.peut_se_reproduire(self.jour):
-                    continue
-
+            meilleure_distance = 1.5 ** 2
+            for autre in partenaires:
                 dx = autre.x - creature.x
                 dy = autre.y - creature.y
-                distance_carree = dx * dx + dy * dy
-
-                if distance_carree < distance_min_carree:
-                    distance_min_carree = distance_carree
+                distance2 = dx * dx + dy * dy
+                if distance2 < meilleure_distance:
+                    meilleure_distance = distance2
                     partenaire = autre
 
             if partenaire is None:
                 continue
 
-            # Les parents dépensent chacun 25 points d'énergie.
-            creature.perdre_energie(25)
-            partenaire.perdre_energie(25)
+            mere = creature if creature.sexe == "Femelle" else partenaire
+            pere = partenaire if creature.sexe == "Femelle" else creature
 
-            creature.dernier_jour_reproduction = self.jour
-            partenaire.dernier_jour_reproduction = self.jour
-            deja_utilisees.add(creature)
-            deja_utilisees.add(partenaire)
+            mere.perdre_energie(25)
+            pere.perdre_energie(25)
+            mere.dernier_jour_reproduction = self.jour
+            pere.dernier_jour_reproduction = self.jour
+            deja_utilisees.add(mere)
+            deja_utilisees.add(pere)
 
-            nombre_bebes = random.randint(1, 3)
-
-            for _ in range(nombre_bebes):
-                bebe = Creature(
-                    x=(creature.x + partenaire.x) / 2 + random.uniform(-2, 2),
-                    y=(creature.y + partenaire.y) / 2 + random.uniform(-2, 2),
+            for _ in range(random.randint(1, 3)):
+                bebe = self.creer_creature(
+                    x=(mere.x + pere.x) / 2 + random.uniform(-2, 2),
+                    y=(mere.y + pere.y) / 2 + random.uniform(-2, 2),
                 )
+                bebe.mere_id = mere.id
+                bebe.pere_id = pere.id
+                # Les gènes tirés à la création sont remplacés par ceux hérités.
+                bebe.genes.clear()
+                bebe.mutations.clear()
 
-                # Hérédité : moyenne des deux parents.
-                # Une petite variation de ±10 % est appliquée uniquement
-                # aux caractéristiques activées au départ du monde.
-                for nom in ("vitesse", "energie_max", "esperance_vie", "taille", "energie_depart"):
-                    valeur_parentale = (getattr(creature, nom) + getattr(partenaire, nom)) / 2
+                for nom in VALEURS_DEFAUT:
+                    mere_a = nom in mere.genes
+                    pere_a = nom in pere.genes
+                    recoit_gene = False
 
                     if nom in self.caracteristiques_aleatoires:
-                        valeur_parentale *= random.uniform(0.9, 1.1)
+                        if mere_a and pere_a:
+                            recoit_gene = True
+                        elif mere_a or pere_a:
+                            recoit_gene = random.random() < 0.5
+
+                    if recoit_gene:
+                        valeur = (getattr(mere, nom) + getattr(pere, nom)) / 2
+                        if nom in self.caracteristiques_aleatoires:
+                            valeur *= random.uniform(0.9, 1.1)
+                        minimum, maximum = PLAGES_CARACTERISTIQUES[nom]
+                        valeur = max(minimum, min(maximum, valeur))
+                        bebe.genes.add(nom)
+                        if mere_a and pere_a:
+                            origine = "Mère + père"
+                        elif mere_a:
+                            origine = "Mère"
+                        else:
+                            origine = "Père"
+                        if nom in self.caracteristiques_aleatoires:
+                            bebe.mutations.add(nom)
+                            origine += " (variation possible de mutation)"
+                    else:
+                        valeur = VALEURS_DEFAUT[nom]
+                        origine = "Aucun des deux / caractère absent"
 
                     if nom == "esperance_vie":
-                        valeur_parentale = max(1, round(valeur_parentale))
+                        valeur = int(round(valeur))
+                    setattr(bebe, nom, valeur)
+                    bebe.origine_caracteristiques[nom] = origine
 
-                    setattr(bebe, nom, valeur_parentale)
-
-                # L'énergie de départ ne peut pas dépasser l'énergie maximale.
                 bebe.energie_depart = min(bebe.energie_depart, bebe.energie_max)
                 bebe.energie = bebe.energie_depart
                 bebe.caracteristiques_aleatoires = set(self.caracteristiques_aleatoires)
-
-                # Un nouveau-né ne peut pas se reproduire immédiatement.
                 bebe.dernier_jour_reproduction = self.jour
                 nouveaux_bebes.append(bebe)
 
@@ -154,153 +177,75 @@ class Simulation:
         self.nb_naissances += len(nouveaux_bebes)
 
     def statistiques_genetiques(self):
-        """
-        Statistiques des créatures vivantes.
-        'Avec variation' = valeur différente de la valeur normale par défaut.
-        """
-        vivantes = [creature for creature in self.creatures if creature.vivant]
+        vivantes = [c for c in self.creatures if c.vivant]
         total = len(vivantes)
         statistiques = []
-
-        for nom, valeur_defaut in VALEURS_DEFAUT.items():
-            if nom not in self.caracteristiques_aleatoires:
-                continue
-
-            valeurs = [getattr(creature, nom) for creature in vivantes]
-
-            if not valeurs:
-                statistiques.append({
-                    "Caractéristique": NOMS_CARACTERISTIQUES[nom],
-                    "Monstres avec variation": 0,
-                    "% avec variation": 0.0,
-                    "Moyenne": None,
-                    "Minimum": None,
-                    "Maximum": None,
-                })
-                continue
-
-            if nom == "esperance_vie":
-                avec_variation = [v for v in valeurs if int(round(v)) != int(valeur_defaut)]
-            else:
-                avec_variation = [v for v in valeurs if abs(v - valeur_defaut) > 0.0001]
-
+        for nom in self.caracteristiques_aleatoires:
+            porteuses = [c for c in vivantes if nom in c.genes]
+            valeurs = [getattr(c, nom) for c in porteuses]
             statistiques.append({
                 "Caractéristique": NOMS_CARACTERISTIQUES[nom],
-                "Monstres avec variation": len(avec_variation),
-                "% avec variation": round((len(avec_variation) / total) * 100, 1),
-                "Moyenne": round(sum(valeurs) / len(valeurs), 2),
-                "Minimum": round(min(valeurs), 2),
-                "Maximum": round(max(valeurs), 2),
+                "Monstres possédant le caractère": len(porteuses),
+                "% de la population": round(len(porteuses) / total * 100, 1) if total else 0,
+                "Intensité moyenne": round(sum(valeurs) / len(valeurs), 2) if valeurs else None,
+                "Minimum observé": round(min(valeurs), 2) if valeurs else None,
+                "Maximum observé": round(max(valeurs), 2) if valeurs else None,
             })
-
         return statistiques
 
-    def enregistrer_historique(self):
-        """Enregistre un résumé du monde pour ce jour."""
-        vivantes = [creature for creature in self.creatures if creature.vivant]
-        ligne = {"Jour": self.jour, "Population": len(vivantes)}
-
-        for nom in self.caracteristiques_aleatoires:
-            valeurs = [getattr(creature, nom) for creature in vivantes]
-            if valeurs:
-                ligne["Moyenne " + NOMS_CARACTERISTIQUES[nom]] = round(sum(valeurs) / len(valeurs), 2)
-
-        self.historique.append(ligne)
+    def obtenir_creature(self, identifiant):
+        for creature in self.creatures:
+            if creature.id == identifiant:
+                return creature
+        return None
 
     def etape_de_journee(self):
-        """Fait avancer le monde d'une petite étape."""
-
         if self.phase == "jour":
-            # Chaque créature cherche la nourriture la plus proche.
             for creature in self.creatures:
                 if not creature.vivant:
                     continue
 
-                nourriture_la_plus_proche = None
-                distance_min_carree = 100.0 ** 2
-
-                # On compare les distances au carré : cela évite beaucoup de racines carrées.
+                aliment_proche = None
+                distance_min = 100 ** 2
                 for aliment in self.nourriture:
                     dx = aliment["x"] - creature.x
                     dy = aliment["y"] - creature.y
-                    distance_carree = dx * dx + dy * dy
+                    d2 = dx * dx + dy * dy
+                    if d2 < distance_min:
+                        distance_min = d2
+                        aliment_proche = aliment
 
-                    if distance_carree < distance_min_carree:
-                        distance_min_carree = distance_carree
-                        nourriture_la_plus_proche = aliment
+                if aliment_proche is not None:
+                    creature.se_diriger_vers(aliment_proche["x"], aliment_proche["y"])
 
-                # Si aucune nourriture n'est trouvée, la créature reste immobile.
-                if nourriture_la_plus_proche is not None:
-                    creature.se_diriger_vers(
-                        nourriture_la_plus_proche["x"],
-                        nourriture_la_plus_proche["y"],
-                    )
-
-                if not creature.vivant:
-                    continue
-
-                # Recherche de nourriture à portée de consommation.
-                nourriture_mangee = None
-                distance_pour_manger_carree = 1.5 ** 2
-
+                aliment_mange = None
+                distance_manger = 1.5 ** 2
                 for aliment in self.nourriture:
                     dx = aliment["x"] - creature.x
                     dy = aliment["y"] - creature.y
-                    distance_carree = dx * dx + dy * dy
-
-                    if distance_carree < distance_pour_manger_carree:
-                        distance_pour_manger_carree = distance_carree
-                        nourriture_mangee = aliment
-
-                if nourriture_mangee is not None:
-                    creature.manger(nourriture_mangee["energie"])
-                    self.nourriture.remove(nourriture_mangee)
-
+                    d2 = dx * dx + dy * dy
+                    if d2 < distance_manger:
+                        distance_manger = d2
+                        aliment_mange = aliment
+                if aliment_mange is not None:
+                    creature.manger(aliment_mange["energie"])
+                    self.nourriture.remove(aliment_mange)
         else:
-            # La nuit : les créatures dorment.
             for creature in self.creatures:
                 if creature.vivant:
-                    creature.perdre_energie(0.05)
+                    creature.perdre_energie(0.2)
 
-        # Horloge du cycle jour/nuit.
         self.tick += 1
-
         if self.phase == "jour" and self.tick >= self.ETAPES_PAR_JOUR:
             self.phase = "nuit"
             self.tick = 0
-
         elif self.phase == "nuit" and self.tick >= self.ETAPES_PAR_NUIT:
             self.phase = "jour"
             self.tick = 0
             self.jour += 1
-
-            # Les créatures vieillissent une fois par jour.
             for creature in self.creatures:
                 if creature.vivant:
                     creature.vieillir()
-
-            # Reproduction au début de chaque nouveau jour.
             self.faire_reproduction()
-
-            # La nourriture vieillit une fois par nuit.
-            nourriture_fraiche = []
-            for aliment in self.nourriture:
-                aliment["age_cycles"] += 1
-                if aliment["age_cycles"] < 3:
-                    nourriture_fraiche.append(aliment)
-            self.nourriture = nourriture_fraiche
-
             self.faire_pousser_nourriture()
-
-            # On enregistre le résumé de ce jour dans l'historique.
-            self.enregistrer_historique()
-
-        # Retirer les morts et mettre à jour le compteur.
-        creatures_encore_vivantes = []
-        for creature in self.creatures:
-            if creature.vivant:
-                creatures_encore_vivantes.append(creature)
-            else:
-                self.nb_morts += 1
-
-        self.creatures = creatures_encore_vivantes
+            self.nb_morts = sum(1 for c in self.creatures if not c.vivant)
