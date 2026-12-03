@@ -1,152 +1,174 @@
 # app.py
-# Interface du site EVOLUTION SIMULATOR.
+# Interface web d'EVOLUTION SIMULATOR.
 
 import streamlit as st
-import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
+import plotly.graph_objects as go
 from simulation import Simulation
 from streamlit_autorefresh import st_autorefresh
-from creature import NOMS_CARACTERISTIQUES, PLAGES_CARACTERISTIQUES
+from creature import NOMS_CARACTERISTIQUES, PLAGES_CARACTERISTIQUES, PROBABILITES_CARACTERISTIQUES
 
-
-st.set_page_config(
-    page_title="VIE SIMULATOR",
-    page_icon="🧬",
-    layout="wide",
-)
-st.title("🧬 VIE SIMULATOR")
-st.caption("VIE SIMULATOR BY evolifly77 🧬")
-
+st.set_page_config(page_title="EVOLUTION SIMULATOR", page_icon="🧬", layout="wide")
+st.title("🧬 EVOLUTION SIMULATOR")
+st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
 st_autorefresh(interval=500, key="horloge")
 
 if "simulation" not in st.session_state:
     st.session_state.simulation = None
 if "en_pause" not in st.session_state:
     st.session_state.en_pause = False
+if "monstre_selectionne" not in st.session_state:
+    st.session_state.monstre_selectionne = None
 
-# Les réglages sont dans la barre latérale pour laisser plus de place au monde.
 with st.sidebar:
-    st.header("⚙️ Réglages")
-    vitesse = st.slider("⚡ Vitesse (étapes par mise à jour)", 1, 10, 1)
+    st.header("⚙️ Réglages du monde")
+    vitesse = st.slider("⚡ Vitesse", 1, 10, 1)
+    nb_creatures_depart = st.slider("🐾 Monstres au départ", 2, 200, 20, 2)
+    taille_carte = st.slider("🗺️ Taille d'affichage de la carte", 300, 850, 550, 50)
     multiplier_nourriture = st.number_input(
-        "🍃 Multiplicateur de nourriture",
-        min_value=0.5,
-        max_value=5.0,
-        value=1.0,
-        step=0.5,
+        "🍃 Multiplicateur de nourriture", min_value=0.5, max_value=5.0,
+        value=1.0, step=0.5,
     )
-
     st.divider()
     st.subheader("🧬 Caractéristiques génétiques")
-    st.caption(
-        "Coche les caractères à activer. Chaque monstre a ensuite une probabilité "
-        "individuelle de les obtenir. Les chances se règlent dans creature.py."
-    )
-
+    st.caption("Coche les caractères qui peuvent apparaître dans la population de départ.")
     caracteristiques_selectionnees = []
     for nom, nom_affiche in NOMS_CARACTERISTIQUES.items():
         minimum, maximum = PLAGES_CARACTERISTIQUES[nom]
+        probabilite = int(PROBABILITES_CARACTERISTIQUES[nom] * 100)
         if st.checkbox(
-            nom_affiche,
+            f"{nom_affiche} ({probabilite} %) ",
             value=False,
             key=f"gene_{nom}",
-            help=f"Plage possible : {minimum} à {maximum}",
+            help=f"Valeurs possibles : {minimum} à {maximum}. Probabilité réglée dans creature.py.",
         ):
             caracteristiques_selectionnees.append(nom)
 
-# Commandes alignées horizontalement.
-colonne1, colonne2, colonne3 = st.columns(3)
-with colonne1:
+col1, col2, col3 = st.columns(3)
+with col1:
     if st.button("▶️ Nouvelle simulation", use_container_width=True):
         st.session_state.simulation = Simulation(
+            nb_creatures_depart=nb_creatures_depart,
             multiplier_nourriture=multiplier_nourriture,
             caracteristiques_aleatoires=caracteristiques_selectionnees,
         )
         st.session_state.en_pause = False
-
-with colonne2:
-    texte_bouton = "▶️ Reprendre" if st.session_state.en_pause else "⏸️ Pause"
-    if st.button(texte_bouton, use_container_width=True):
+        st.session_state.monstre_selectionne = None
+with col2:
+    bouton_pause = "▶️ Reprendre" if st.session_state.en_pause else "⏸️ Pause"
+    if st.button(bouton_pause, use_container_width=True):
         st.session_state.en_pause = not st.session_state.en_pause
-
-with colonne3:
+with col3:
     if st.button("🔄 Réinitialiser", use_container_width=True):
         st.session_state.simulation = None
         st.session_state.en_pause = False
+        st.session_state.monstre_selectionne = None
 
 simulation = st.session_state.simulation
-
 if simulation is None:
-    st.info("Choisis tes caractéristiques dans les réglages, puis clique sur **Nouvelle simulation**.")
+    st.info("Choisis les réglages dans la barre latérale, puis clique sur **Nouvelle simulation**.")
 else:
     simulation.multiplier_nourriture = multiplier_nourriture
-
     if not st.session_state.en_pause:
         for _ in range(vitesse):
             simulation.etape_de_journee()
 
-    # Indicateurs en une seule rangée.
-    st.subheader("📊 État du monde")
-    c1, c2, c3, c4, c5 = st.columns(5)
+    sexes = simulation.statistiques_sexes()
+    c1, c2, c3, c4, c5, c6 = st.columns(6)
     c1.metric("📅 Jour", simulation.jour, "🌙 Nuit" if simulation.est_la_nuit() else "☀️ Jour")
     c2.metric("🐾 Population", simulation.population_actuelle())
     c3.metric("👶 Naissances", simulation.nb_naissances)
     c4.metric("💀 Morts", simulation.nb_morts)
     c5.metric("🍃 Nourriture", len(simulation.nourriture))
+    c6.metric("⚥ Mâles / Femelles", f"{sexes['Mâles']} / {sexes['Femelles']}")
 
-    # Les onglets évitent d'avoir à faire défiler la page pour passer de la carte aux stats.
-    onglet_carte, onglet_genetique = st.tabs(["🗺️ Carte du monde", "🧬 Statistiques génétiques"])
-
+    onglet_carte, onglet_stats = st.tabs(["🗺️ Carte du monde", "📊 Statistiques"])
     with onglet_carte:
-        figure, axes = plt.subplots(figsize=(8, 7))
-        axes.set_xlim(0, simulation.largeur)
-        axes.set_ylim(0, simulation.hauteur)
-        axes.set_title(f"Jour {simulation.jour}")
-
-        if simulation.est_la_nuit():
-            axes.set_facecolor("black")
-
-        nourriture_x = [aliment["x"] for aliment in simulation.nourriture]
-        nourriture_y = [aliment["y"] for aliment in simulation.nourriture]
-        axes.scatter(nourriture_x, nourriture_y, c="green", s=10)
-
-        creatures_x = [creature.x for creature in simulation.creatures]
-        creatures_y = [creature.y for creature in simulation.creatures]
-        # Les bébés sont orange ; les adultes sont toujours bleus, même la nuit.
-        couleurs_creatures = [
-            "orange" if creature.age < 5 else "blue"
-            for creature in simulation.creatures
+        st.caption("Clique sur un monstre pour ouvrir sa fiche individuelle.")
+        nourriture_x = [a["x"] for a in simulation.nourriture]
+        nourriture_y = [a["y"] for a in simulation.nourriture]
+        vivantes = [c for c in simulation.creatures if c.vivant]
+        couleurs = ["#F39C12" if c.age < 5 else "#2471A3" for c in vivantes]
+        tailles = [max(8, min(22, 9 * c.taille)) for c in vivantes]
+        ids = [c.id for c in vivantes]
+        infos_hover = [
+            f"Monstre #{c.id}<br>{c.sexe}<br>Âge : {c.age} jour(s)<br>Énergie : {c.energie:.1f}"
+            for c in vivantes
         ]
-        axes.scatter(creatures_x, creatures_y, c=couleurs_creatures, s=40)
 
-        legendes = [
-            Line2D([0], [0], marker="o", color="w", markerfacecolor="green",
-                   markersize=8, label="🍃 Nourriture"),
-            Line2D([0], [0], marker="o", color="w", markerfacecolor="orange",
-                   markersize=8, label="🧒 Bébé (moins de 5 jours)"),
-            Line2D([0], [0], marker="o", color="w", markerfacecolor="blue",
-                   markersize=8, label="🐾 Adulte"),
-        ]
-        axes.legend(handles=legendes, loc="upper right")
-        st.pyplot(figure, use_container_width=False)
-        plt.close(figure)
+        figure = go.Figure()
+        figure.add_trace(go.Scatter(
+            x=nourriture_x, y=nourriture_y, mode="markers", name="Nourriture",
+            marker=dict(color="green", size=5, opacity=0.75), hoverinfo="skip",
+        ))
+        figure.add_trace(go.Scatter(
+            x=[c.x for c in vivantes], y=[c.y for c in vivantes],
+            mode="markers", name="Monstres",
+            marker=dict(color=couleurs, size=tailles, line=dict(width=1, color="white")),
+            customdata=[[identifiant] for identifiant in ids],
+            text=infos_hover, hovertemplate="%{text}<extra></extra>",
+        ))
+        figure.update_layout(
+            height=taille_carte,
+            margin=dict(l=20, r=20, t=35, b=20),
+            xaxis=dict(range=[0, simulation.largeur], title="", showgrid=False, zeroline=False),
+            yaxis=dict(range=[0, simulation.hauteur], title="", showgrid=False, zeroline=False, scaleanchor="x", scaleratio=1),
+            plot_bgcolor="#111111" if simulation.est_la_nuit() else "#EAF2F8",
+            paper_bgcolor="rgba(0,0,0,0)",
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0),
+        )
+        selection = st.plotly_chart(
+            figure, use_container_width=True, key="carte_monstres",
+            on_select="rerun", selection_mode="points",
+        )
+        try:
+            points = selection.selection.points
+            if points:
+                donnees = points[0].get("customdata")
+                if donnees:
+                    st.session_state.monstre_selectionne = int(donnees[0])
+        except (AttributeError, TypeError, KeyError, ValueError):
+            pass
 
-    with onglet_genetique:
-        if simulation.caracteristiques_aleatoires:
-            st.caption(
-                "Les chiffres concernent les monstres vivants. "
-                "L'intensité moyenne est calculée uniquement chez ceux qui possèdent le caractère."
-            )
-            st.dataframe(
-                simulation.statistiques_genetiques(),
-                hide_index=True,
-                use_container_width=True,
-            )
+        identifiant = st.session_state.monstre_selectionne
+        monstre = simulation.obtenir_creature(identifiant) if identifiant is not None else None
+        if monstre is not None:
+            st.divider()
+            st.subheader(f"🔎 Fiche du monstre #{monstre.id}")
+            if not monstre.vivant:
+                st.warning("Ce monstre est mort, mais ses informations sont conservées.")
+            a, b, c, d = st.columns(4)
+            a.metric("Sexe", "♂️ Mâle" if monstre.sexe == "Mâle" else "♀️ Femelle")
+            b.metric("Âge", f"{monstre.age} jour(s)")
+            c.metric("Énergie", f"{monstre.energie:.1f} / {monstre.energie_max:.1f}")
+            d.metric("Taille", f"{monstre.taille:.2f}")
+            st.write(f"**Mère :** #{monstre.mere_id}" if monstre.mere_id is not None else "**Mère :** inconnue (monstre de départ)")
+            st.write(f"**Père :** #{monstre.pere_id}" if monstre.pere_id is not None else "**Père :** inconnu (monstre de départ)")
+            lignes = []
+            for nom, nom_affiche in NOMS_CARACTERISTIQUES.items():
+                valeur = getattr(monstre, nom)
+                origine = monstre.origine_caracteristiques.get(nom, "Valeur normale")
+                lignes.append({
+                    "Caractéristique": nom_affiche,
+                    "Valeur": round(valeur, 2),
+                    "Possède le caractère": "Oui" if nom in monstre.genes else "Non",
+                    "Origine": origine,
+                })
+            st.dataframe(lignes, hide_index=True, use_container_width=True)
         else:
-            st.info(
-                "Aucun caractère génétique n'a été activé pour ce monde. "
-                "Coche des caractères dans les réglages avant de créer une nouvelle simulation."
-            )
+            st.info("Sélectionne un monstre sur la carte pour voir sa fiche.")
+
+    with onglet_stats:
+        st.subheader("⚥ Répartition des sexes")
+        sx1, sx2, sx3, sx4 = st.columns(4)
+        sx1.metric("♂️ Mâles", sexes["Mâles"])
+        sx2.metric("♂️ Part des mâles", f"{sexes['% mâles']} %")
+        sx3.metric("♀️ Femelles", sexes["Femelles"])
+        sx4.metric("♀️ Part des femelles", f"{sexes['% femelles']} %")
+        st.subheader("🧬 Statistiques génétiques")
+        if simulation.caracteristiques_aleatoires:
+            st.dataframe(simulation.statistiques_genetiques(), hide_index=True, use_container_width=True)
+        else:
+            st.info("Aucune caractéristique génétique n'a été activée pour ce monde.")
 
     if simulation.population_actuelle() == 0:
-        st.error("💀 Toutes les créatures sont mortes... Clique sur Nouvelle simulation pour recommencer.")
+        st.error("💀 Toutes les créatures sont mortes... Lance une nouvelle simulation !")
