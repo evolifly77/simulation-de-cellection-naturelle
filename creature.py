@@ -107,7 +107,7 @@ class Creature:
         pas_y = random.uniform(-self.vitesse, self.vitesse)
         self.x += pas_x
         self.y += pas_y
-        self.perdre_energie(0.1 * self.vitesse)
+        self.perdre_energie(0.5 * self.vitesse)
 
     def se_diriger_vers(self, cible_x, cible_y):
         """La créature avance vers un point précis."""
