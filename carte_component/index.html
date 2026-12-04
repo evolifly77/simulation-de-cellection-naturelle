@@ -1,1 +1,205 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin:0; padding:0; overflow:hidden; background:#fff; font-family:Arial,sans-serif; }
+  #cadre { position:relative; width:100%; background:#fff; }
+  #carte { display:block; width:100%; background:#fff; }
+  .monstre { cursor:pointer; stroke:#fff; stroke-width:1.2; }
+  .monstre:hover { stroke:#ffe66d; stroke-width:3; }
+  #infobulle {
+    display:none; position:absolute; z-index:10; max-width:320px;
+    padding:9px 11px; border-radius:7px; color:#fff;
+    background:rgba(20,24,30,.97); border:1px solid #87909b;
+    box-shadow:0 3px 12px #0005; white-space:pre-line;
+    font-size:12px; line-height:1.45; pointer-events:none;
+  }
+</style>
+</head>
+<body>
+<div id="cadre">
+  <svg id="carte" role="img" aria-label="Carte des monstres">
+    <rect id="fond" x="0" y="0" fill="#ffffff"></rect>
+    <g id="grille"></g>
+    <g id="nourriture"></g>
+    <g id="monstres"></g>
+  </svg>
+  <div id="infobulle"></div>
+</div>
+<script>
+(() => {
+  const cadre = document.getElementById("cadre");
+  const svg = document.getElementById("carte");
+  const fond = document.getElementById("fond");
+  const grille = document.getElementById("grille");
+  const groupeNourriture = document.getElementById("nourriture");
+  const groupeMonstres = document.getElementById("monstres");
+  const infobulle = document.getElementById("infobulle");
+  const NS = "http://www.w3.org/2000/svg";
 
+  let dernierArgs = {};
+  let dimensions = null;
+  let hauteurFrameActuelle = 0;
+
+  function envoyerMessage(type, extra = {}) {
+    window.parent.postMessage({isStreamlitMessage:true, type, ...extra}, "*");
+  }
+  function envoyerSelection(id) {
+    envoyerMessage("streamlit:setComponentValue", {value:id});
+  }
+  function cercle(cx, cy, r, couleur, classe) {
+    const el = document.createElementNS(NS, "circle");
+    el.setAttribute("cx", cx);
+    el.setAttribute("cy", cy);
+    el.setAttribute("r", r);
+    el.setAttribute("fill", couleur);
+    if (classe) el.setAttribute("class", classe);
+    return el;
+  }
+  function afficherBulle(event, monstre) {
+    const lignes = [
+      `Monstre #${monstre.id}`,
+      `Sexe : ${monstre.sexe} | Âge : ${monstre.age} jour(s)`,
+      `Énergie : ${monstre.energie} / ${monstre.energie_max}`,
+      `Mère : ${monstre.mere_id == null ? "inconnue" : "#" + monstre.mere_id}`,
+      `Père : ${monstre.pere_id == null ? "inconnu" : "#" + monstre.pere_id}`,
+      "Caractéristiques :",
+      ...(monstre.genes || [])
+    ];
+    infobulle.textContent = lignes.join("\n");
+    infobulle.style.display = "block";
+    const rect = cadre.getBoundingClientRect();
+    const x = event.clientX - rect.left + 14;
+    const y = event.clientY - rect.top + 14;
+    infobulle.style.left = Math.min(x, Math.max(4, rect.width - 330)) + "px";
+    infobulle.style.top = Math.min(y, Math.max(4, rect.height - infobulle.offsetHeight - 4)) + "px";
+  }
+  function dessinerFondEtGrille(args, viewW, viewH, largeur, hauteur, h) {
+    const signature = `${largeur}|${hauteur}|${viewW}|${viewH}|${h}`;
+    if (dimensions === signature) return;
+    dimensions = signature;
+
+    svg.setAttribute("viewBox", `0 0 ${viewW} ${viewH}`);
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+    svg.style.height = h + "px";
+    cadre.style.height = h + "px";
+    fond.setAttribute("width", viewW);
+    fond.setAttribute("height", viewH);
+    fond.setAttribute("fill", "#ffffff");
+
+    while (grille.firstChild) grille.removeChild(grille.firstChild);
+    const marge = 12;
+    const sx = (viewW - 2*marge) / largeur;
+    const sy = (viewH - 2*marge) / hauteur;
+    const pasX = largeur <= 60 ? 10 : 20;
+    const pasY = hauteur <= 60 ? 10 : 20;
+    for (let x = 0; x <= largeur; x += pasX) {
+      const ligne = document.createElementNS(NS, "line");
+      const px = marge + x*sx;
+      ligne.setAttribute("x1", px); ligne.setAttribute("x2", px);
+      ligne.setAttribute("y1", marge); ligne.setAttribute("y2", viewH-marge);
+      ligne.setAttribute("stroke", "#e8edf1"); ligne.setAttribute("stroke-width", "1");
+      grille.appendChild(ligne);
+    }
+    for (let y = 0; y <= hauteur; y += pasY) {
+      const ligne = document.createElementNS(NS, "line");
+      const py = viewH-marge-y*sy;
+      ligne.setAttribute("x1", marge); ligne.setAttribute("x2", viewW-marge);
+      ligne.setAttribute("y1", py); ligne.setAttribute("y2", py);
+      ligne.setAttribute("stroke", "#e8edf1"); ligne.setAttribute("stroke-width", "1");
+      grille.appendChild(ligne);
+    }
+  }
+
+  function mettreAJour(args) {
+    dernierArgs = args || {};
+    const largeur = Number(args.largeur || 100);
+    const hauteur = Number(args.hauteur || 100);
+    const h = Number(args.hauteur_affichage || 500);
+    const viewW = 1000;
+    const marge = 12;
+    const viewH = Math.max(300, Math.round(viewW * hauteur / largeur));
+    dessinerFondEtGrille(args, viewW, viewH, largeur, hauteur, h);
+
+    const sx = (viewW - 2*marge) / largeur;
+    const sy = (viewH - 2*marge) / hauteur;
+    const px = v => marge + Number(v) * sx;
+    const py = v => viewH - marge - Number(v) * sy;
+
+    // NOURRITURE : on garde chaque cercle déjà présent et on ne touche
+    // qu'aux points ajoutés, retirés ou déplacés.
+    const aliments = args.nourriture || [];
+    const alimentsExistants = new Map(
+      Array.from(groupeNourriture.children).map(el => [el.dataset.id, el])
+    );
+    for (const aliment of aliments) {
+      const id = String(aliment.id);
+      let el = alimentsExistants.get(id);
+      if (!el) {
+        el = cercle(0, 0, 3.5, "#239B56");
+        el.dataset.id = id;
+        groupeNourriture.appendChild(el);
+      }
+      const nx = String(px(aliment.x));
+      const ny = String(py(aliment.y));
+      if (el.getAttribute("cx") !== nx) el.setAttribute("cx", nx);
+      if (el.getAttribute("cy") !== ny) el.setAttribute("cy", ny);
+      alimentsExistants.delete(id);
+    }
+    for (const el of alimentsExistants.values()) el.remove();
+
+    // MONSTRES : les cercles sont identifiés par leur ID permanent.
+    const monstres = args.monstres || [];
+    const monstresExistants = new Map(
+      Array.from(groupeMonstres.children).map(el => [el.dataset.id, el])
+    );
+    for (const monstre of monstres) {
+      const id = String(monstre.id);
+      let el = monstresExistants.get(id);
+      if (!el) {
+        el = cercle(0, 0, 5, monstre.couleur, "monstre");
+        el.dataset.id = id;
+        el.addEventListener("mouseenter", e => {
+          const info = (dernierArgs.monstres || []).find(m => String(m.id) === el.dataset.id);
+          if (info) afficherBulle(e, info);
+        });
+        el.addEventListener("mousemove", e => {
+          const info = (dernierArgs.monstres || []).find(m => String(m.id) === el.dataset.id);
+          if (info) afficherBulle(e, info);
+        });
+        el.addEventListener("mouseleave", () => { infobulle.style.display = "none"; });
+        el.addEventListener("click", () => envoyerSelection(Number(el.dataset.id)));
+        groupeMonstres.appendChild(el);
+      }
+      const nx = String(px(monstre.x));
+      const ny = String(py(monstre.y));
+      if (el.getAttribute("cx") !== nx) el.setAttribute("cx", nx);
+      if (el.getAttribute("cy") !== ny) el.setAttribute("cy", ny);
+      const rayon = String(Math.max(4, Number(monstre.rayon || 5)));
+      if (el.getAttribute("r") !== rayon) el.setAttribute("r", rayon);
+      if (el.getAttribute("fill") !== monstre.couleur) el.setAttribute("fill", monstre.couleur);
+      monstresExistants.delete(id);
+    }
+    for (const el of monstresExistants.values()) el.remove();
+
+    if (hauteurFrameActuelle !== h) {
+      hauteurFrameActuelle = h;
+      envoyerMessage("streamlit:setFrameHeight", {height:h});
+    }
+  }
+
+  window.addEventListener("message", event => {
+    if (event.data && event.data.type === "streamlit:render") {
+      mettreAJour(event.data.args || {});
+    }
+  });
+
+  // On annonce le composant prêt une seule fois.
+  envoyerMessage("streamlit:componentReady", {apiVersion:1});
+  envoyerMessage("streamlit:setFrameHeight", {height:500});
+})();
+</script>
+</body>
+</html>
