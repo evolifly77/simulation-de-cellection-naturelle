@@ -1,9 +1,8 @@
 # app.py
 # Interface web d'EVOLUTION SIMULATOR.
 
-from pathlib import Path
 import streamlit as st
-import streamlit.components.v1 as components
+import plotly.graph_objects as go
 from simulation import Simulation
 from creature import NOMS_CARACTERISTIQUES, PLAGES_CARACTERISTIQUES, PROBABILITES_CARACTERISTIQUES
 
@@ -11,13 +10,7 @@ st.set_page_config(page_title="EVOLUTION SIMULATOR", page_icon="🧬", layout="w
 st.title("🧬 EVOLUTION SIMULATOR")
 st.caption("EVOLUTION SIMULATOR — par evolifly77 🧬")
 
-# Le composant de carte est chargé une seule fois dans le navigateur.
-# À chaque tick, seules les positions changent : le SVG reste en place.
-afficher_carte = components.declare_component(
-    "evolution_simulator_carte",
-    path=str(Path(__file__).parent / "carte_component"),
-)
-
+# Mémoire de la simulation entre les actualisations Streamlit.
 if "simulation" not in st.session_state:
     st.session_state.simulation = None
 if "en_pause" not in st.session_state:
@@ -29,7 +22,7 @@ with st.sidebar:
     st.header("⚙️ Réglages du monde")
     vitesse = st.slider("⚡ Vitesse", 1, 10, 1)
     nb_creatures_depart = st.slider("🐾 Monstres au départ", 2, 200, 20, 2)
-    taille_carte = st.slider("🔎 Taille de la carte", 40, 100, 75, 5)
+    taille_carte = st.slider("🔎 Hauteur de la carte", 40, 100, 75, 5)
     multiplier_nourriture = st.number_input(
         "🍃 Multiplicateur de nourriture", min_value=0.5, max_value=5.0,
         value=1.0, step=0.5,
@@ -93,50 +86,101 @@ def afficher_simulation():
 
     onglet_carte, onglet_stats = st.tabs(["🗺️ Carte du monde", "📊 Statistiques"])
     with onglet_carte:
-        st.caption("Survole un monstre pour voir ses informations. Clique dessus pour garder sa fiche ouverte.")
+        st.caption("Survole un monstre pour voir ses informations. Clique sur un monstre pour garder sa fiche ouverte.")
         vivantes = [c for c in simulation.creatures if c.vivant]
-        donnees_monstres = []
-        for creature in vivantes:
-            genes = []
-            for nom, nom_affiche in NOMS_CARACTERISTIQUES.items():
-                valeur = getattr(creature, nom)
-                if nom in creature.genes:
-                    origine = creature.origine_caracteristiques.get(nom, "Origine inconnue")
-                    genes.append(f"{nom_affiche} : {valeur:.2f} — {origine}")
-                else:
-                    genes.append(f"{nom_affiche} : caractère absent")
-            donnees_monstres.append({
-                "id": creature.id,
-                "x": creature.x,
-                "y": creature.y,
-                "sexe": creature.sexe,
-                "age": creature.age,
-                "energie": round(creature.energie, 1),
-                "energie_max": round(creature.energie_max, 1),
-                "taille": round(creature.taille, 2),
-                "mere_id": creature.mere_id,
-                "pere_id": creature.pere_id,
-                "couleur": "#F39C12" if creature.age < 5 else "#2471A3",
-                "taille_point": max(7, min(18, 8 * creature.taille)),
-                "genes": genes,
-            })
 
-        hauteur_affichage = int(650 * taille_carte / 100)
-        identifiant_clique = afficher_carte(
-            monstres=donnees_monstres,
-            nourriture=simulation.nourriture,
-            largeur=simulation.largeur,
-            hauteur=simulation.hauteur,
-            hauteur_affichage=hauteur_affichage,
-            nuit=simulation.est_la_nuit(),
-            key="carte_persistante",
-            default=None,
+        x_monstres = [c.x for c in vivantes]
+        y_monstres = [c.y for c in vivantes]
+        couleurs = ["#F39C12" if c.age < 5 else "#2471A3" for c in vivantes]
+        tailles = [max(8, min(18, 8 * c.taille)) for c in vivantes]
+        infos_survol = []
+        for c in vivantes:
+            lignes = [
+                f"<b>Monstre #{c.id}</b>",
+                f"Sexe : {c.sexe}",
+                f"Âge : {c.age} jour(s)",
+                f"Énergie : {c.energie:.1f} / {c.energie_max:.1f}",
+                f"Mère : {'#' + str(c.mere_id) if c.mere_id is not None else 'inconnue'}",
+                f"Père : {'#' + str(c.pere_id) if c.pere_id is not None else 'inconnu'}",
+                "<b>Caractéristiques :</b>",
+            ]
+            for nom, nom_affiche in NOMS_CARACTERISTIQUES.items():
+                if nom in c.genes:
+                    origine = c.origine_caracteristiques.get(nom, "Origine inconnue")
+                    lignes.append(f"{nom_affiche} : {getattr(c, nom):.2f} ({origine})")
+                else:
+                    lignes.append(f"{nom_affiche} : caractère absent")
+            infos_survol.append("<br>".join(lignes))
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=[a["x"] for a in simulation.nourriture],
+            y=[a["y"] for a in simulation.nourriture],
+            mode="markers",
+            name="Nourriture",
+            marker=dict(color="#239B56", size=6, opacity=0.9),
+            hovertemplate="Nourriture<extra></extra>",
+        ))
+        fig.add_trace(go.Scatter(
+            x=x_monstres,
+            y=y_monstres,
+            mode="markers",
+            name="Monstres",
+            text=infos_survol,
+            hovertemplate="%{text}<extra></extra>",
+            marker=dict(
+                color=couleurs,
+                size=tailles,
+                line=dict(color="#FFFFFF", width=1),
+                opacity=1,
+            ),
+            customdata=[[c.id] for c in vivantes],
+        ))
+
+        hauteur_graphique = int(650 * taille_carte / 100)
+        fig.update_layout(
+            height=hauteur_graphique,
+            autosize=True,
+            margin=dict(l=10, r=10, t=25, b=10),
+            plot_bgcolor="#FFFFFF",
+            paper_bgcolor="#FFFFFF",
+            font=dict(color="#202020"),
+            legend=dict(orientation="h", yanchor="bottom", y=1.01, xanchor="right", x=1),
+            hoverlabel=dict(bgcolor="#202020", font_color="#FFFFFF"),
+            uirevision="carte-evolution-stable",
         )
-        if identifiant_clique is not None:
-            try:
-                st.session_state.monstre_selectionne = int(identifiant_clique)
-            except (TypeError, ValueError):
-                pass
+        fig.update_xaxes(
+            range=[0, simulation.largeur],
+            title="",
+            showgrid=True,
+            gridcolor="#E6E6E6",
+            zeroline=False,
+            fixedrange=False,
+        )
+        fig.update_yaxes(
+            range=[0, simulation.hauteur],
+            title="",
+            showgrid=True,
+            gridcolor="#E6E6E6",
+            zeroline=False,
+            scaleanchor="x",
+            scaleratio=1,
+            fixedrange=False,
+        )
+
+        evenement = st.plotly_chart(
+            fig,
+            use_container_width=True,
+            on_select="rerun",
+            selection_mode="points",
+            key="carte_plotly_blanche",
+            config={"displayModeBar": True, "scrollZoom": True},
+        )
+        points_selectionnes = evenement.selection.points
+        if points_selectionnes:
+            index_point = points_selectionnes[-1].get("point_index")
+            if index_point is not None and 0 <= index_point < len(vivantes):
+                st.session_state.monstre_selectionne = vivantes[index_point].id
 
         identifiant = st.session_state.monstre_selectionne
         monstre = simulation.obtenir_creature(identifiant) if identifiant is not None else None
@@ -152,15 +196,15 @@ def afficher_simulation():
             d.metric("Taille", f"{monstre.taille:.2f}")
             st.write(f"**Mère :** #{monstre.mere_id}" if monstre.mere_id is not None else "**Mère :** inconnue (monstre de départ)")
             st.write(f"**Père :** #{monstre.pere_id}" if monstre.pere_id is not None else "**Père :** inconnu (monstre de départ)")
-            lignes = []
+            lignes_tableau = []
             for nom, nom_affiche in NOMS_CARACTERISTIQUES.items():
-                lignes.append({
+                lignes_tableau.append({
                     "Caractéristique": nom_affiche,
                     "Valeur": round(getattr(monstre, nom), 2),
                     "Possède le caractère": "Oui" if nom in monstre.genes else "Non",
                     "Origine": monstre.origine_caracteristiques.get(nom, "Valeur normale"),
                 })
-            st.dataframe(lignes, hide_index=True, use_container_width=True)
+            st.dataframe(lignes_tableau, hide_index=True, use_container_width=True)
         else:
             st.info("Sélectionne un monstre sur la carte pour voir sa fiche.")
 
