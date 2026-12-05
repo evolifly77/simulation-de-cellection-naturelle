@@ -53,7 +53,7 @@ if "monstre_selectionne" not in st.session_state:
 with st.sidebar:
     st.header("⚙️ Réglages du monde")
     vitesse = st.slider("⚡ Vitesse", 1, 10, 1)
-    nb_creatures_depart = st.slider("🐾 Monstres au départ", 2, 100, 20, 2)
+    nb_creatures_depart = st.slider("🐾 Monstres au départ", 2, 1000, 20, 2)
     taille_carte = st.slider("🔎 Taille de la carte", 40, 100, 75, 5)
     multiplier_nourriture = st.number_input(
         "🍃 Multiplicateur de nourriture",
