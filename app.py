@@ -31,7 +31,7 @@ with st.sidebar:
     vitesse = st.slider("⚡ Vitesse", 1, 10, 1)
     nb_creatures_depart = st.slider("🐾 Monstres au départ", 2, 100, 20, 2)
     taille_carte = st.slider("🔎 Taille de la carte", 40, 100, 75, 5)
-    multiplier_nourriture = st.number_input("🍃 Multiplicateur de nourriture", min_value=0.5, max_value=5.0, value=1.0, step=0.5)
+    multiplier_nourriture = st.number_input("🍃 Multiplicateur de nourriture", min_value=0.5, max_value=10.0, value=1.0, step=0.5)
     st.divider()
     st.subheader("🧬 Caractéristiques génétiques")
     caracteristiques_selectionnees = []
