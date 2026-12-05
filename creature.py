@@ -106,6 +106,6 @@ class Creature:
         return (
             self.vivant
             and self.age >= 5
-            and self.energie >= 50
+            and self.energie >= 25
             and (jour_actuel - self.dernier_jour_reproduction) >= 2
         )
