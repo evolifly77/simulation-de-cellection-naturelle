@@ -41,6 +41,22 @@ class Simulation:
                 random.uniform(0, self.hauteur),
             ))
         self.faire_pousser_nourriture()
+        # Historique : une ligne au départ, puis une ligne à chaque nouveau jour.
+        self.historique_stats = []
+        self.enregistrer_statistiques_jour()
+
+    def enregistrer_statistiques_jour(self):
+        """Enregistre les principales statistiques à la fin d'une journée."""
+        sexes = self.statistiques_sexes()
+        self.historique_stats.append({
+            "Jour": self.jour,
+            "Population": self.population_actuelle(),
+            "Mâles": sexes["Mâles"],
+            "Femelles": sexes["Femelles"],
+            "Nourriture": len(self.nourriture),
+            "Naissances cumulées": self.nb_naissances,
+            "Morts cumulés": self.nb_morts,
+        })
 
     def creer_creature(self, x, y, sexe=None):
         creature = Creature(
@@ -249,3 +265,4 @@ class Simulation:
             self.faire_reproduction()
             self.faire_pousser_nourriture()
             self.nb_morts = sum(1 for c in self.creatures if not c.vivant)
+            self.enregistrer_statistiques_jour()
