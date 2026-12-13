@@ -93,14 +93,20 @@ class Creature:
     def manger(self, energie_nourriture):
         self.energie = min(self.energie + energie_nourriture, self.energie_max)
 
-    def se_diriger_vers(self, cible_x, cible_y):
-        dx = cible_x - self.x
-        dy = cible_y - self.y
-        distance = (dx * dx + dy * dy) ** 0.5
+    def se_diriger_vers(self, cible_x, cible_y, facteur=1.0):
+        """La créature avance vers un point précis, avec une vitesse ajustée."""
+        distance_x = cible_x - self.x
+        distance_y = cible_y - self.y
+        distance = (distance_x ** 2 + distance_y ** 2) ** 0.5
+
         if distance > 0:
-            pas = min(self.vitesse, distance)
-            self.x += (dx / distance) * pas
-            self.y += (dy / distance) * pas
+            vitesse_actuelle = self.vitesse * facteur
+            distance_parcourue = min(vitesse_actuelle, distance)
+            self.x += (distance_x / distance) * distance_parcourue
+            self.y += (distance_y / distance) * distance_parcourue
+
+        # Se déplacer coûte de l'énergie : plus rapide = plus coûteux
+        self.perdre_energie(0.05 * self.vitesse * facteur)
 
     def peut_se_reproduire(self, jour_actuel):
         return (
