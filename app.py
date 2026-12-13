@@ -108,20 +108,20 @@ def afficher_simulation():
             st.divider()
             st.subheader(f"🔎 Fiche du monstre #{monstre.id}")
             if not monstre.vivant: st.warning("Ce monstre est mort, mais ses informations sont conservées.")
-            a,b,c,d = st.columns(4)
+            a, b, c, d = st.columns(4)
             a.metric("Sexe", "♂️ Mâle" if monstre.sexe == "Mâle" else "♀️ Femelle")
             b.metric("Âge", f"{monstre.age} jour(s)")
             c.metric("Énergie", f"{monstre.energie:.1f} / {monstre.energie_max:.1f}")
             d.metric("Taille", f"{monstre.taille:.2f}")
             st.write(f"**Mère :** #{monstre.mere_id}" if monstre.mere_id is not None else "**Mère :** inconnue (population de départ)")
             st.write(f"**Père :** #{monstre.pere_id}" if monstre.pere_id is not None else "**Père :** inconnu (population de départ)")
-            lignes = [{"Caractéristique": nom_affiche, "Valeur": round(getattr(monstre, nom),2), "Possède le caractère": "Oui" if nom in monstre.genes else "Non", "Origine": monstre.origine_caracteristiques.get(nom,"Valeur normale")} for nom,nom_affiche in NOMS_CARACTERISTIQUES.items()]
+            lignes = [{"Caractéristique": nom_affiche, "Valeur": round(getattr(monstre, nom), 2), "Possède le caractère": "Oui" if nom in monstre.genes else "Non", "Origine": monstre.origine_caracteristiques.get(nom, "Valeur normale")} for nom, nom_affiche in NOMS_CARACTERISTIQUES.items()]
             st.dataframe(lignes, hide_index=True, use_container_width=True)
         else:
             st.info("Sélectionne un monstre sur la carte pour voir sa fiche.")
 
     with onglet_stats:
-        s1,s2,s3,s4 = st.columns(4)
+        s1, s2, s3, s4 = st.columns(4)
         s1.metric("♂️ Mâles", sexes["Mâles"])
         s2.metric("♂️ Part des mâles", f"{sexes['% mâles']} %")
         s3.metric("♀️ Femelles", sexes["Femelles"])
@@ -133,16 +133,42 @@ def afficher_simulation():
             st.info("Aucune caractéristique génétique activée pour ce monde.")
 
     with onglet_historique:
-        st.subheader("📈 Population et sexes au fil des jours")
         historique = pd.DataFrame(simulation.historique_stats)
-        if len(historique) > 1:
-            historique = historique.set_index("Jour")
-            st.line_chart(historique[["Population", "Mâles", "Femelles"]], use_container_width=True)
-            st.subheader("🍃 Nourriture, naissances et morts")
-            st.line_chart(historique[["Nourriture", "Naissances cumulées", "Morts cumulés"]], use_container_width=True)
-            st.dataframe(historique, use_container_width=True)
+        if len(historique) < 2:
+            st.info("Les graphiques apparaîtront après deux journées complètes.")
         else:
-            st.info("Les graphiques apparaîtront après la première journée complète. Le jour 0 est déjà enregistré.")
+            h = historique.set_index("Jour")
+
+            st.caption("🐾 Population totale du monde.")
+            st.line_chart(h["Population"], color="#2471A3")
+
+            col_gauche, col_droite = st.columns(2)
+            with col_gauche:
+                st.caption("♂️♀️ Répartition mâles / femelles.")
+                st.line_chart(h[["Mâles", "Femelles"]])
+            with col_droite:
+                st.caption("🧒 Bébés (moins de 5 jours) et nourriture disponible.")
+                st.line_chart(h[["Bébés", "Nourriture"]])
+
+            st.caption("📅 Événements de chaque journée : naissances et morts du jour (pas les cumuls).")
+            evenements = pd.DataFrame({
+                "Naissances du jour": h["Naissances cumulées"].diff().fillna(historique["Naissances cumulées"].iloc[0]),
+                "Morts du jour": h["Morts cumulés"].diff().fillna(historique["Morts cumulés"].iloc[0]),
+            })
+            st.bar_chart(evenements)
+
+            colonnes_pct = [c for c in h.columns if c.startswith("% ")]
+            if colonnes_pct:
+                st.caption("🧬 Part de la population possédant chaque gène.")
+                st.line_chart(h[colonnes_pct])
+
+            colonnes_moy = [c for c in h.columns if c.startswith("Moyenne ")]
+            if colonnes_moy:
+                st.caption("📏 Intensité moyenne de chaque gène.")
+                st.line_chart(h[colonnes_moy])
+
+            with st.expander("🗂️ Voir le tableau complet"):
+                st.dataframe(historique, use_container_width=True)
 
     if simulation.population_actuelle() == 0:
         st.error("💀 Toutes les créatures sont mortes... Lance une nouvelle simulation.")
