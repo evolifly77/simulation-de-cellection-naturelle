@@ -2,6 +2,7 @@
 # Ce fichier gère le monde, les créatures, la reproduction et les statistiques.
 
 import random
+from environnements import ENVIRONNEMENTS
 from creature import (
     Creature,
     PLAGES_CARACTERISTIQUES,
@@ -29,6 +30,7 @@ class Simulation:
         self.jour = 0
         self.tick = 0
         self.phase = "jour"
+        self.environnement = "Plaine"
         self.creatures = []
         self.creatures_mortes = []  # les monstres morts y restent, pour leur fiche
         self.nourriture = []
@@ -100,7 +102,9 @@ class Simulation:
         }
 
     def faire_pousser_nourriture(self):
-        quantite = max(1, round(self.population_actuelle() * self.multiplier_nourriture))
+        quantite_environnement = ENVIRONNEMENTS[self.environnement]["nourriture"]
+        quantite = round(self.population_actuelle() * self.multiplier_nourriture * quantite_environnement)
+        quantite = max(1, quantite)
         for _ in range(quantite):
             self.nourriture.append({
                 "x": random.uniform(0, self.largeur),
@@ -247,7 +251,11 @@ class Simulation:
                         aliment_proche = aliment
 
                 if aliment_proche is not None:
-                    creature.se_diriger_vers(aliment_proche["x"], aliment_proche["y"])
+                    creature.se_diriger_vers(
+                        aliment_proche["x"],
+                        aliment_proche["y"],
+                        ENVIRONNEMENTS[self.environnement]["facteur_vitesse"],
+                    )
 
                 aliment_mange = None
                 distance_manger = 1.5 ** 2
@@ -262,9 +270,10 @@ class Simulation:
                     creature.manger(aliment_mange["energie"])
                     self.nourriture.remove(aliment_mange)
         else:
+            # La nuit : chaque environnement a son propre coût du sommeil.
             for creature in self.creatures:
                 if creature.vivant:
-                    creature.perdre_energie(0.2)
+                    creature.perdre_energie(ENVIRONNEMENTS[self.environnement]["cout_nuit"])
 
         self.tick += 1
         if self.phase == "jour" and self.tick >= self.ETAPES_PAR_JOUR:
