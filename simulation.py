@@ -30,6 +30,7 @@ class Simulation:
         self.tick = 0
         self.phase = "jour"
         self.creatures = []
+        self.creatures_mortes = []  # les monstres morts y restent, pour leur fiche
         self.nourriture = []
         self.nb_morts = 0
         self.nb_naissances = 0
@@ -48,15 +49,29 @@ class Simulation:
     def enregistrer_statistiques_jour(self):
         """Enregistre les principales statistiques à la fin d'une journée."""
         sexes = self.statistiques_sexes()
-        self.historique_stats.append({
+        vivantes = [c for c in self.creatures if c.vivant]
+        total = len(vivantes)
+        bebes = sum(1 for c in vivantes if c.age < 5)
+
+        ligne = {
             "Jour": self.jour,
-            "Population": self.population_actuelle(),
+            "Population": total,
             "Mâles": sexes["Mâles"],
             "Femelles": sexes["Femelles"],
+            "Bébés": bebes,
             "Nourriture": len(self.nourriture),
             "Naissances cumulées": self.nb_naissances,
             "Morts cumulés": self.nb_morts,
-        })
+        }
+
+        # Une colonne par gène activé : sa part dans la population et sa moyenne.
+        for nom in self.caracteristiques_aleatoires:
+            porteuses = [c for c in vivantes if nom in c.genes]
+            valeurs = [getattr(c, nom) for c in porteuses]
+            ligne["% " + NOMS_CARACTERISTIQUES[nom]] = round(len(porteuses) / total * 100, 1) if total else 0.0
+            ligne["Moyenne " + NOMS_CARACTERISTIQUES[nom]] = round(sum(valeurs) / len(valeurs), 2) if valeurs else 0.0
+
+        self.historique_stats.append(ligne)
 
     def creer_creature(self, x, y, sexe=None):
         creature = Creature(
@@ -210,7 +225,7 @@ class Simulation:
         return statistiques
 
     def obtenir_creature(self, identifiant):
-        for creature in self.creatures:
+        for creature in self.creatures + self.creatures_mortes:
             if creature.id == identifiant:
                 return creature
         return None
@@ -259,10 +274,29 @@ class Simulation:
             self.phase = "jour"
             self.tick = 0
             self.jour += 1
+
+            # Les monstres vieillissent une fois par jour.
             for creature in self.creatures:
                 if creature.vivant:
                     creature.vieillir()
+
+            # Reproduction au début de chaque nouveau jour.
             self.faire_reproduction()
+
+            # On retire les monstres morts de la liste active.
+            # Ils restent dans creatures_mortes pour consulter leur fiche.
+            morts_du_jour = [c for c in self.creatures if not c.vivant]
+            self.nb_morts += len(morts_du_jour)
+            self.creatures_mortes.extend(morts_du_jour)
+            self.creatures = [c for c in self.creatures if c.vivant]
+
+            # La nourriture non mangée vieillit et disparaît après 3 cycles.
+            for aliment in self.nourriture:
+                aliment["age_cycles"] += 1
+            self.nourriture = [a for a in self.nourriture if a["age_cycles"] < 3]
+
+            # Nouvelle nourriture pour la journée.
             self.faire_pousser_nourriture()
-            self.nb_morts = sum(1 for c in self.creatures if not c.vivant)
+
+            # On enregistre les statistiques de la journée.
             self.enregistrer_statistiques_jour()
